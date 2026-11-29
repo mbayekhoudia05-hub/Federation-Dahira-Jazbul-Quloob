@@ -2165,3 +2165,26 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  body.sidebar-mobile-open .app-sidebar .brand{min-width:0!important;width:100%;max-width:100%}
  body.sidebar-mobile-open .app-sidebar .brand span{display:block;min-width:0;white-space:normal}
 }
+
+
+/* Bouton d'installation de l'application mobile */
+.pwa-install-btn{
+  flex:0 0 auto;
+  border:1px solid rgba(255,255,255,.75);
+  border-radius:9px;
+  padding:10px 13px;
+  background:#fff;
+  color:#075c2d;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  margin-left:14px;
+}
+.pwa-install-btn:disabled{opacity:.8;cursor:default}
+@media(max-width:600px){
+  .topbar{gap:8px;padding-left:12px;padding-right:12px}
+  .topbar-title{min-width:0;flex:1}
+  .topbar-title strong{font-size:11px;line-height:1.2}
+  .topbar-title small{font-size:9px}
+  .pwa-install-btn{font-size:11px;padding:9px 8px;margin-left:4px;max-width:118px;white-space:normal;line-height:1.15}
+}
