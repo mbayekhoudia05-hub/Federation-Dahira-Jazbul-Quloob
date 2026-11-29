@@ -423,11 +423,8 @@ async function init(){
    ['contributionSearch','contributionHistoryMonth','contributionHistoryCategory','contributionHistoryStatus'].forEach(id=>{if($(id))$(id).value='';});
    renderContributionRows(window.__contributionRows||[]);
  });
- const contributionMonthInput=$('contributionMonth');
-if(contributionMonthInput){
-  const d=new Date();
-  contributionMonthInput.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-}
+ const contributionDateInput=$('contributionPaymentDate');
+ if(contributionDateInput){contributionDateInput.value=new Date().toISOString().slice(0,10);syncContributionDate();contributionDateInput.addEventListener('change',syncContributionDate);}
  
 if($("unpaidMonth")){
   $("unpaidMonth").value=currentYM();
@@ -1102,6 +1099,7 @@ async function loadMembers(){
   $('totalMemberCount').textContent=String(rows.length);
   $('memberCount').textContent=String(rows.filter(x=>x.status==='active').length);
   box.innerHTML=rows.length?rows.map(x=>'<tr><td><strong>'+esc(x.member_number)+'</strong></td><td><div class="member-mini"><img src="'+esc(x.photo_url||'logo.jpeg')+'" alt=""><span>'+esc(x.first_name)+' '+esc(x.last_name)+'</span></div></td><td>'+esc(commissionNames[x.commission_id]||'Non affecté')+'</td><td>'+esc(x.phone||'—')+'</td><td>'+esc(x.membership_date||'—')+'</td><td><span class="status '+(x.status==='active'?'active':'inactive')+'">'+(x.status==='active'?'Actif':'Inactif')+'</span></td><td><button class="table-btn" data-action="edit-member" data-id="'+esc(x.id)+'">Modifier</button> <button class="table-btn" data-action="show-member-card" data-id="'+esc(x.id)+'">Voir carte</button> <button class="table-btn" data-action="toggle-member-status" data-status="'+esc(x.status||'active')+'" data-id="'+esc(x.id)+'">'+(x.status==='active'?'Désactiver':'Réactiver')+'</button> <button class="table-btn danger-btn" data-action="delete-member" data-id="'+esc(x.id)+'">Supprimer</button></td></tr>').join(''):'<tr><td colspan="7">Aucun membre enregistré dans la base.</td></tr>';
+  filterMemberDirectory();
   msg('memberMessage',rows.length+' membre(s) chargé(s).'+(cr.error?' Les commissions n’ont pas pu être récupérées : '+cr.error.message:''),!cr.error);
  }catch(err){
   box.innerHTML='<tr><td colspan="7">Erreur inattendue : '+esc(err?.message||String(err))+'</td></tr>';
