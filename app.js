@@ -826,7 +826,7 @@ async function editPaymentRecord(id){
 }
 
 async function deleteContribution(id){
-  if(!isAdmin||!confirm('Supprimer cette cotisation ?'))return;
+  if(!canManageFinance()||!confirm('Supprimer cette cotisation ?'))return;
   const r=await sb.from('contributions').delete().eq('id',id);
   if(r.error){msg('contributionMessage','Erreur : '+r.error.message);return}
   msg('contributionMessage','Cotisation supprimée.',true);
