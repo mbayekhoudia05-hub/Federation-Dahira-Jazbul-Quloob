@@ -2155,3 +2155,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .member-directory-tools input,.member-directory-tools select{width:100%;min-width:0;padding:11px 12px;border:1px solid #cbd9ce;border-radius:8px;background:#fff;font:inherit}
 .member-directory-search small{font-weight:400;color:#617367}
 @media(max-width:700px){.member-directory-tools{grid-template-columns:1fr 1fr}.member-directory-search{grid-column:1/-1}.member-directory-tools button{width:100%}}
+
+/* Correction du titre de la Fédération dans le menu latéral */
+.app-sidebar .brand{min-width:0!important;width:100%;max-width:100%;align-items:center;overflow:visible}
+.app-sidebar .brand span{display:block;flex:1 1 auto;min-width:0;max-width:100%;white-space:normal}
+.app-sidebar .brand b{display:block;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;line-height:1.25;font-size:11px!important;letter-spacing:.1px}
+.app-sidebar .brand small{display:block;white-space:normal!important;line-height:1.25;margin-top:3px}
+@media(max-width:800px){
+ body.sidebar-mobile-open .app-sidebar .brand{min-width:0!important;width:100%;max-width:100%}
+ body.sidebar-mobile-open .app-sidebar .brand span{display:block;min-width:0;white-space:normal}
+}
