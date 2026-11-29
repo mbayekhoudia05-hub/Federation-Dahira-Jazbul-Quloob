@@ -510,7 +510,7 @@ async function setUser(u){
     mr.data.commissions=commissionResult.data||null;
   }
 
-  if(mr.data && mr.data.status!=='active' && !isAdmin && !isFinance){
+  if(mr.data && mr.data.status!=='active' && !isAdmin && !isFinance && !isContentManager){
     alert("Ton accès à l’espace membre a été suspendu par l’administration. Contacte le responsable du Daara.");
     await sb.auth.signOut();
     hide('memberDashboard');
