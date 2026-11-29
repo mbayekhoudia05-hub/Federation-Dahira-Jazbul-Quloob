@@ -56,20 +56,20 @@
   }
   async function loadPersonalProject(){
     const status=$('personalProjectStatus');
-    if(!window.sb||!window.currentUser){if(status)status.textContent='Connecte-toi pour ouvrir ton dossier personnel.';return;}
+    if(!sb||!currentUser){if(status)status.textContent='Connecte-toi pour ouvrir ton dossier personnel.';return;}
     if(status)status.textContent='Chargement de ton dossier…';
-    const result=await window.sb.from('personal_development_projects').select('project_data,updated_at').eq('owner_id',window.currentUser.id).maybeSingle();
+    const result=await sb.from('personal_development_projects').select('project_data,updated_at').eq('owner_id',currentUser.id).maybeSingle();
     if(result.error){if(status)status.textContent='Chargement impossible : '+result.error.message;return;}
     fillProject(result.data?.project_data||{});
     if(status)status.textContent=result.data?.updated_at?'Dernière mise à jour : '+new Date(result.data.updated_at).toLocaleString('fr-FR'):'Aucun dossier enregistré. Tu peux commencer.';
   }
   async function savePersonalProject(event){
     event.preventDefault();
-    if(!window.sb||!window.currentUser){$('personalProjectStatus').textContent='Connecte-toi avant d’enregistrer.';return;}
+    if(!sb||!currentUser){$('personalProjectStatus').textContent='Connecte-toi avant d’enregistrer.';return;}
     const data=getProjectData();
     if(!data.title){$('personalProjectStatus').textContent='Donne un titre à ton projet.';return;}
     if(data.startDate&&data.endDate&&data.endDate<data.startDate){$('personalProjectStatus').textContent='La date de fin doit être après la date de début.';return;}
-    const result=await window.sb.from('personal_development_projects').upsert({owner_id:window.currentUser.id,project_data:data,updated_at:new Date().toISOString()},{onConflict:'owner_id'}).select('updated_at').single();
+    const result=await sb.from('personal_development_projects').upsert({owner_id:currentUser.id,project_data:data,updated_at:new Date().toISOString()},{onConflict:'owner_id'}).select('updated_at').single();
     if(result.error){$('personalProjectStatus').textContent='Enregistrement impossible : '+result.error.message;return;}
     $('personalProjectStatus').textContent='Projet enregistré le '+new Date(result.data.updated_at).toLocaleString('fr-FR')+'.';
   }
