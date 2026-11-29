@@ -7,6 +7,9 @@ const APP_SHELL = [
   "./federation-modules.js?v=20261129-v2",
   "./pwa.js?v=20261129-pwa-v1",
   "./manifest.json",
+  "./config.js",
+  "./pwa-icon-192.svg",
+  "./pwa-icon-512.svg",
   "./logo.jpeg",
   "./logo.svg",
   "./favicon.svg"
@@ -32,7 +35,6 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-  if (url.pathname.endsWith("/config.js")) return;
 
   if (request.mode === "navigate") {
     event.respondWith(
