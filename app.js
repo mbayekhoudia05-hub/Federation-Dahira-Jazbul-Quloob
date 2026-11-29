@@ -6,8 +6,8 @@ const $=id=>document.getElementById(id), show=id=>$(id).classList.remove('hidden
 function openAuth(){show('authModal')} function closeAuth(){hide('authModal')}
 
 function setAdminUI(){
-  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications'];
-  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav','postersNav','eventsNav','galleryNav','notificationsNav'];
+  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications','personalProject'];
+  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav','postersNav','eventsNav','galleryNav','notificationsNav','personalProjectNav'];
   sections.forEach(hide);navs.forEach(hide);
   if(isAdmin){navs.forEach(show);show('adminDashboard');updateAdminDashboard();}
   else if(isFinance){['contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav'].forEach(show);}
@@ -16,7 +16,7 @@ function setAdminUI(){
 function showAdminSection(id){
   const financeAllowed=['contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement'];
   const contentAllowed=['adminGallery'];
-  const adminAllowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications'];
+  const adminAllowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications','personalProject'];
   if(!isAdmin&&!((isFinance&&financeAllowed.includes(id))||(isContentManager&&contentAllowed.includes(id))))return;
   if(isAdmin&&!adminAllowed.includes(id))return;
   ['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications'].forEach(hide);show(id);
@@ -35,6 +35,7 @@ function showAdminSection(id){
   if(id==='adminEvents')void loadAdminEvents();
   if(id==='adminGallery')void loadAdminGallery();
   if(id==='adminNotifications')void loadAdminNotifications();
+  if(id==='personalProject')void window.loadPersonalProject?.();
 }
 async function updatePendingMembershipCount(){
   if(!sb||!isAdmin)return;
