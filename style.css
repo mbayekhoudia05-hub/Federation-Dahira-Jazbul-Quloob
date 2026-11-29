@@ -2188,3 +2188,28 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .topbar-title small{font-size:9px}
   .pwa-install-btn{font-size:11px;padding:9px 8px;margin-left:4px;max-width:118px;white-space:normal;line-height:1.15}
 }
+
+
+/* Correction definitive du titre supérieur : même lisibilité que la Cellule Dakar */
+.topbar{min-width:0;gap:12px}
+.topbar-title{flex:1 1 auto;min-width:0;max-width:calc(100% - 54px)}
+.topbar-title strong{display:block;max-width:100%;font-size:clamp(11px,1.15vw,14px);line-height:1.2;white-space:normal;overflow-wrap:anywhere;word-break:normal}
+.topbar-title small{display:block;line-height:1.25}
+.pwa-install-btn{flex:0 0 auto;max-width:44%;white-space:normal;line-height:1.2}
+.app-sidebar .brand{min-width:0!important;width:100%;max-width:100%;align-items:center;overflow:visible}
+.app-sidebar .brand span{display:block;flex:1 1 auto;min-width:0;max-width:100%;white-space:normal}
+.app-sidebar .brand b{display:block;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;line-height:1.25;font-size:11px!important;letter-spacing:.1px}
+.app-sidebar .brand small{display:block;white-space:normal!important;line-height:1.25;margin-top:3px}
+@media(max-width:800px){
+ .topbar{gap:9px;padding:0 12px}
+ .topbar-title{max-width:none}
+ .topbar-title strong{font-size:12px;line-height:1.15}
+ .pwa-install-btn{max-width:42%;font-size:11px;padding:8px 9px}
+ body.sidebar-mobile-open .app-sidebar .brand{min-width:0!important;width:100%;max-width:100%}
+ body.sidebar-mobile-open .app-sidebar .brand span{display:block;min-width:0;white-space:normal}
+}
+@media(max-width:380px){
+ .topbar-title strong{font-size:10px}
+ .topbar-title small{font-size:9px}
+ .pwa-install-btn{font-size:10px;padding:7px}
+}
