@@ -106,6 +106,19 @@ function authErrorMessage(error){
   return raw;
 }
 
+async function sendPasswordReset(){
+  const email=$('email').value.trim();
+  if(!email){msg('authMessage','Saisis d’abord l’adresse e-mail du compte.');$('email').focus();return;}
+  const btn=$('forgotPasswordBtn');
+  if(btn)btn.disabled=true;
+  try{
+    const r=await sb.auth.resetPasswordForEmail(email,{redirectTo:AUTH_REDIRECT_URL});
+    if(r.error)msg('authMessage',authErrorMessage(r.error));
+    else msg('authMessage','Si le compte existe, un e-mail de réinitialisation vient d’être demandé. Vérifie la boîte de réception et les courriers indésirables.',true);
+  }catch(error){msg('authMessage',authErrorMessage(error));}
+  finally{if(btn)btn.disabled=false;}
+}
+
 async function resendConfirmation(){
   const email=$('email').value.trim();
   if(!email){msg('authMessage','Saisis d’abord l’adresse e-mail du compte.');$('email').focus();return;}
@@ -409,6 +422,7 @@ async function init(){
  $('loginBtn').onclick=openAuth;$('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};
  $('switchAuth').onclick=()=>{signupMode=!signupMode;$('authTitle').textContent=signupMode?'Créer un compte gratuit':'Connexion';$('authSubmit').textContent=signupMode?'Créer mon compte':'Se connecter';$('switchAuth').textContent=signupMode?'J’ai déjà un compte':'Créer un compte gratuit';if(signupMode)show('resendConfirmationBtn');else hide('resendConfirmationBtn')};
  $('resendConfirmationBtn').onclick=resendConfirmation;
+ $('forgotPasswordBtn').onclick=sendPasswordReset;
  $('closeMemberFinance').onclick=()=>hide('memberFinanceModal');
  initPosterGenerator();
  $('printCardBtn').onclick=()=>void printSelectedMemberCard();
