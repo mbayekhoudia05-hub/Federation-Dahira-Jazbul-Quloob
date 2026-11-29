@@ -9,7 +9,6 @@
  const panels=['cash','expenses','transfers','events','gallery','notifications','projects'];
  function tabF(name){
   panels.forEach(k=>$f('fed'+k[0].toUpperCase()+k.slice(1)+'Panel')?.classList.toggle('hidden',k!==name));
-  if(typeof sb!=='undefined'&&sb)void loadPublicF();
   document.querySelectorAll('[data-fed-tab]').forEach(b=>{b.classList.toggle('primary',b.dataset.fedTab===name);b.classList.toggle('secondary',b.dataset.fedTab!==name);});
   if(name==='projects')void loadProjectF();
   if(name==='events')void loadEventsF();
@@ -83,6 +82,7 @@
   box.innerHTML=r.error?'<p>Notifications momentanément indisponibles.</p>':(r.data||[]).map(x=>'<article class="card"><strong>'+escF(x.title)+'</strong><p>'+escF(x.message)+'</p><small>'+dateF(x.created_at)+' · '+escF(x.notification_type)+'</small></article>').join('')||'<p>Aucune notification pour le moment.</p>';
  }
  function initF(){
+  if(typeof sb!=='undefined'&&sb)void loadPublicF();
   document.querySelectorAll('[data-fed-tab]').forEach(b=>b.addEventListener('click',()=>tabF(b.dataset.fedTab)));
   document.addEventListener('click',async e=>{
    const b=e.target.closest('[data-fed-action]');if(!b||!isAdmin)return;const id=b.dataset.id,act=b.dataset.fedAction;
