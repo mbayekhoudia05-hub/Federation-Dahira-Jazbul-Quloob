@@ -2148,3 +2148,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 
 .fed-module-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}.fed-module-tabs button{padding:10px 14px}.fed-panel{margin-top:18px}.fed-panel .member-form{margin-bottom:20px}.fed-panel textarea{width:100%;padding:12px;border:1px solid #ccd9d0;border-radius:8px;font:inherit}.fed-panel label input[type=checkbox]{width:auto;margin-right:8px}.fed-panel .grid{margin-top:18px}.fed-panel .table-btn{margin:2px}.fed-panel .loading{padding:14px;color:#52665a}.fed-panel [role=status]{min-height:20px;margin:8px 0;color:#08733a}
+
+/* Recherche rapide des membres — Fédération */
+.member-directory-tools{display:grid;grid-template-columns:minmax(240px,2fr) minmax(150px,1fr) minmax(170px,1fr) auto;gap:12px;align-items:end;margin:18px 0;padding:16px;background:#f4f8f5;border:1px solid #dce8df;border-radius:12px}
+.member-directory-tools label,.member-directory-search{display:flex;flex-direction:column;gap:6px;font-weight:600;color:#174b32}
+.member-directory-tools input,.member-directory-tools select{width:100%;min-width:0;padding:11px 12px;border:1px solid #cbd9ce;border-radius:8px;background:#fff;font:inherit}
+.member-directory-search small{font-weight:400;color:#617367}
+@media(max-width:700px){.member-directory-tools{grid-template-columns:1fr 1fr}.member-directory-search{grid-column:1/-1}.member-directory-tools button{width:100%}}
