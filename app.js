@@ -1151,7 +1151,7 @@ async function loadMembers(){
 }
 
 function normalizeMemberSearch(value){
- return String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('fr').trim();
+ return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('fr').trim();
 }
 function renderMemberDirectory(){
  const box=$('memberRows');if(!box)return;
