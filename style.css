@@ -2146,3 +2146,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  #memberCard .member-card .card-info p{font-size:7.5px!important;line-height:1.15!important}
  #memberCard .member-card .card-bottom{font-size:7px!important}
 }
+
+.fed-module-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 22px}.fed-module-tabs button{padding:10px 14px}.fed-panel{margin-top:18px}.fed-panel .member-form{margin-bottom:20px}.fed-panel textarea{width:100%;padding:12px;border:1px solid #ccd9d0;border-radius:8px;font:inherit}.fed-panel label input[type=checkbox]{width:auto;margin-right:8px}.fed-panel .grid{margin-top:18px}.fed-panel .table-btn{margin:2px}.fed-panel .loading{padding:14px;color:#52665a}.fed-panel [role=status]{min-height:20px;margin:8px 0;color:#08733a}
