@@ -9,6 +9,7 @@
  const panels=['cash','expenses','transfers','events','gallery','notifications','projects'];
  function tabF(name){
   panels.forEach(k=>$f('fed'+k[0].toUpperCase()+k.slice(1)+'Panel')?.classList.toggle('hidden',k!==name));
+  if(typeof sb!=='undefined'&&sb)void loadPublicF();
   document.querySelectorAll('[data-fed-tab]').forEach(b=>{b.classList.toggle('primary',b.dataset.fedTab===name);b.classList.toggle('secondary',b.dataset.fedTab!==name);});
   if(name==='projects')void loadProjectF();
   if(name==='events')void loadEventsF();
@@ -70,6 +71,17 @@
   await loadFundsF();await Promise.all([loadExpensesF(),loadTransfersF(),loadMembersF()]);
  }
  async function submitF(id,fn){const form=$f(id);if(!form)return;form.addEventListener('submit',async e=>{e.preventDefault();if(!sb||!isAdmin)return;await fn(form);});}
+ async function loadPublicF(){
+  const [ev,ga]=await Promise.all([sb.from('dahira_events').select('id,title,description,starts_at,location').eq('is_published',true).gte('starts_at',new Date().toISOString()).order('starts_at').limit(30),sb.from('dahira_gallery').select('id,title,description,image_url,event_date').eq('is_published',true).order('event_date',{ascending:false}).limit(30)]);
+  const eb=$f('fedPublicEvents'),gb=$f('fedPublicGallery');
+  if(eb)eb.innerHTML=ev.error?'<p>Événements momentanément indisponibles.</p>':(ev.data||[]).map(x=>'<article class="card"><h3>'+escF(x.title)+'</h3><p>'+escF(x.description)+'</p><p>'+dateF(x.starts_at)+' · '+escF(x.location||'Lieu à préciser')+'</p></article>').join('')||'<p>Aucun événement à venir.</p>';
+  if(gb)gb.innerHTML=ga.error?'<p>Galerie momentanément indisponible.</p>':(ga.data||[]).map(x=>'<article class="card"><img src="'+escF(x.image_url)+'" alt="" loading="lazy" style="width:100%;max-height:240px;object-fit:cover;border-radius:8px"><h3>'+escF(x.title)+'</h3><p>'+escF(x.description)+'</p><small>'+dateF(x.event_date)+'</small></article>').join('')||'<p>Aucune photo publiée.</p>';
+ }
+ async function loadMemberNotificationsF(){
+  const box=$f('fedMemberNotifications');if(!box||!currentUser)return;
+  const r=await sb.from('dahira_notifications').select('title,message,notification_type,created_at,expires_at').eq('is_published',true).order('created_at',{ascending:false}).limit(50);
+  box.innerHTML=r.error?'<p>Notifications momentanément indisponibles.</p>':(r.data||[]).map(x=>'<article class="card"><strong>'+escF(x.title)+'</strong><p>'+escF(x.message)+'</p><small>'+dateF(x.created_at)+' · '+escF(x.notification_type)+'</small></article>').join('')||'<p>Aucune notification pour le moment.</p>';
+ }
  function initF(){
   document.querySelectorAll('[data-fed-tab]').forEach(b=>b.addEventListener('click',()=>tabF(b.dataset.fedTab)));
   document.addEventListener('click',async e=>{
@@ -91,7 +103,7 @@
   $f('fedProjectSave')?.addEventListener('click',async()=>{if(!currentUser)return;const data={title:$f('fedProjectTitle').value.trim(),description:$f('fedProjectData').value};const r=window.__fedProjectId?await sb.from('personal_development_projects').update({project_data:data,updated_at:new Date().toISOString()}).eq('id',window.__fedProjectId):await sb.from('personal_development_projects').insert({owner_id:currentUser.id,project_data:data}).select('id').single();if(r.error){msgF('fedProjectMsg',r.error.message);return;}if(r.data?.id)window.__fedProjectId=r.data.id;msgF('fedProjectMsg','Projet personnel enregistré en privé.',true);});
   $f('fedEventStart')?.addEventListener('focus',()=>{if(!$f('fedEventStart').value){const now=new Date();const d=new Date(Date.now()-now.getTimezoneOffset()*60000);$f('fedEventStart').value=d.toISOString().slice(0,16);}});
   document.addEventListener('djq:load-tools',()=>{void loadAllF();tabF('cash');});
-  document.addEventListener('djq:auth-ready',e=>{if(e.detail?.isAdmin)void loadAllF();});
+  document.addEventListener('djq:auth-ready',e=>{if(e.detail?.isAdmin)void loadAllF();else void loadMemberNotificationsF();});
  }
  document.addEventListener('DOMContentLoaded',initF);
 })();
