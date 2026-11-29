@@ -1,22 +1,25 @@
-let sb=null,currentUser=null,currentMemberRecord=null,isAdmin=false,isFinance=false,signupMode=false;
+let sb=null,currentUser=null,currentMemberRecord=null,isAdmin=false,isFinance=false,isContentManager=false,signupMode=false;
 function canManageFinance(){return isAdmin||isFinance;}
+function canManageContent(){return isAdmin||isContentManager;}
+let galleryPreviewUrls=[];
 const $=id=>document.getElementById(id), show=id=>$(id).classList.remove('hidden'), hide=id=>$(id).classList.add('hidden');
 function openAuth(){show('authModal')} function closeAuth(){hide('authModal')}
 
 function setAdminUI(){
-  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters'];
-  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav','postersNav'];
-  sections.forEach(hide); navs.forEach(hide);
+  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications'];
+  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav','postersNav','eventsNav','galleryNav','notificationsNav'];
+  sections.forEach(hide);navs.forEach(hide);
   if(isAdmin){navs.forEach(show);show('adminDashboard');updateAdminDashboard();}
   else if(isFinance){['contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav'].forEach(show);}
+  else if(isContentManager){show('galleryNav');}
 }
 function showAdminSection(id){
-  if(!isAdmin&&!isFinance)return;
-  const adminAllowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters'];
   const financeAllowed=['contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement'];
-  const allowed=isAdmin?adminAllowed:financeAllowed;
-  if(!allowed.includes(id))return;
-  adminAllowed.forEach(hide);show(id);
+  const contentAllowed=['adminGallery'];
+  const adminAllowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications'];
+  if(!isAdmin&&!((isFinance&&financeAllowed.includes(id))||(isContentManager&&contentAllowed.includes(id))))return;
+  if(isAdmin&&!adminAllowed.includes(id))return;
+  ['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications'].forEach(hide);show(id);
   const link=document.querySelector('[data-admin-target="'+id+'"]');
   document.querySelectorAll('.app-sidebar nav a').forEach(a=>a.classList.remove('active'));
   if(link)link.classList.add('active');
@@ -29,6 +32,9 @@ function showAdminSection(id){
   if(id==='unpaidMembers')void loadUnpaidTracker();
   if(id==='financeDashboard')void loadFinanceDashboard();
   if(id==='cashManagement')void loadCashManagement();
+  if(id==='adminEvents')void loadAdminEvents();
+  if(id==='adminGallery')void loadAdminGallery();
+  if(id==='adminNotifications')void loadAdminNotifications();
 }
 async function updatePendingMembershipCount(){
   if(!sb||!isAdmin)return;
@@ -441,7 +447,11 @@ if($('financeMonthFilter')){
    $('financeExportBtn').onclick=exportFinanceCSV;
  }
  if(c.SUPABASE_PUBLISHABLE_KEY.startsWith('COLLER_')){loadDemo();return}
- sb=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_PUBLISHABLE_KEY);void loadPublicCommissions();$('requestCommission')?.addEventListener('focus',()=>void loadPublicCommissions());$('authForm').onsubmit=auth;$('contentForm').onsubmit=publish;$('cancelContentEditBtn').onclick=resetContentForm;$('memberForm').onsubmit=addMember;$('commissionForm').onsubmit=saveCommission;const requestForm = $('membershipRequestForm');
+ sb=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_PUBLISHABLE_KEY);void loadPublicCommissions();void loadPublicEvents();void loadPublicGallery();
+ $('adminEventForm')?.addEventListener('submit',createAdminEvent);
+ $('adminGalleryForm')?.addEventListener('submit',createAdminGalleryItem);
+ $('adminNotificationForm')?.addEventListener('submit',createAdminNotification);
+ $('galleryImageFile')?.addEventListener('change',()=>{const input=$('galleryImageFile'),preview=$('galleryMediaPreview');galleryPreviewUrls.forEach(url=>URL.revokeObjectURL(url));galleryPreviewUrls=[];if(!preview)return;preview.innerHTML='';const files=Array.from(input.files||[]);if(!files.length){preview.classList.add('hidden');return;}const invalid=files.find(file=>{const kind=getGalleryMediaKind(file);return !kind||file.size>(kind==='video'?50:8)*1024*1024;});if(invalid){msg('galleryMessage','Fichier non accepté ou trop volumineux : photos 8 Mo maximum, vidéos 50 Mo maximum.');input.value='';preview.classList.add('hidden');return;}files.forEach(file=>{const url=URL.createObjectURL(file);galleryPreviewUrls.push(url);const item=document.createElement('div');item.className='gallery-preview-item';const media=document.createElement(getGalleryMediaKind(file)==='video'?'video':'img');media.src=url;if(media.tagName==='VIDEO'){media.controls=true;media.muted=true;media.playsInline=true;}else media.alt=file.name;const caption=document.createElement('small');caption.textContent=file.name;item.append(media,caption);preview.append(item);});preview.classList.remove('hidden');msg('galleryMessage',files.length+' média(s) sélectionné(s).',true);});$('requestCommission')?.addEventListener('focus',()=>void loadPublicCommissions());$('authForm').onsubmit=auth;$('contentForm').onsubmit=publish;$('cancelContentEditBtn').onclick=resetContentForm;$('memberForm').onsubmit=addMember;$('commissionForm').onsubmit=saveCommission;const requestForm = $('membershipRequestForm');
 if (requestForm) requestForm.onsubmit = submitMembershipRequest;
   if($('memberReportForm')){
   $('memberReportForm').onsubmit=submitMemberReport;
@@ -455,6 +465,7 @@ async function setUser(u){
     currentMemberRecord=null;
     isAdmin=false;
     isFinance=false;
+    isContentManager=false;
     setAdminUI();
     hide('logoutBtn');
     show('loginBtn');
@@ -473,6 +484,7 @@ async function setUser(u){
 
   isAdmin=r.data?.role==='admin';
   isFinance=r.data?.role==='finance';
+  isContentManager=r.data?.role==='content_manager';
   setAdminUI();
 
   await sb.rpc('link_my_member_account');
@@ -511,7 +523,7 @@ async function setUser(u){
     currentMemberRecord=mr.data;
     hide('membershipFormSection');
     await loadConnectedMemberDashboard(mr.data);
-  }else if(isAdmin||isFinance){
+  }else if(isAdmin||isFinance||isContentManager){
     currentMemberRecord=mr.data?.status==='active'?mr.data:null;
     hide('memberDashboard');
     hide('membershipFormSection');
@@ -521,6 +533,7 @@ async function setUser(u){
     show('membershipFormSection');
   }
 
+  if(isAdmin||isContentManager){await initPortalAdminModules();}
   if(isAdmin){
     await loadMembers();
     await loadCommissions();
@@ -535,6 +548,7 @@ async function setUser(u){
 }
 async function loadConnectedMemberDashboard(member){
   show('memberDashboard');
+  void loadMemberNotifications();
 
   $('memberWelcome').textContent=member.first_name||'Membre';
   $('myMemberNumber').textContent=member.member_number||'—';
@@ -1713,6 +1727,150 @@ async function loadMembershipRequests() {
       `).join('')
     : '<tr><td colspan="6">Aucune demande pour le moment.</td></tr>';
 }
+function formatPortalDate(value,withTime=true){
+  if(!value)return '—';
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime()))return '—';
+  return d.toLocaleString('fr-FR',withTime?{dateStyle:'medium',timeStyle:'short'}:{dateStyle:'medium'});
+}
+function adminStatusToggle(label,published){
+  return '<span class="status-pill '+(published?'paid-pill':'unpaid-pill')+'">'+(published?'Publié':'Brouillon')+'</span>';
+}
+async function loadPublicEvents(){
+  const box=$('publicEventsGrid');if(!box||!sb)return;
+  const r=await sb.from('dahira_events').select('id,title,description,starts_at,ends_at,location').eq('is_published',true).gte('starts_at',new Date(Date.now()-86400000).toISOString()).order('starts_at').limit(30);
+  if(r.error){box.innerHTML='<div class="loading">Agenda temporairement indisponible.</div>';console.warn(r.error.message);return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>'<article class="card event-card"><span class="tag">AGENDA DU DAHIRA</span><h3>'+esc(x.title)+'</h3><p class="event-date">'+esc(formatPortalDate(x.starts_at))+(x.ends_at?' – '+esc(formatPortalDate(x.ends_at)):'')+'</p>'+(x.location?'<p><b>Lieu :</b> '+esc(x.location)+'</p>':'')+'<p>'+esc(x.description||'')+'</p></article>').join(''):'<div class="loading">Aucune activité publiée pour le moment.</div>';
+}
+function getGalleryMediaKind(fileOrUrl){
+  const value=typeof fileOrUrl==='string'?fileOrUrl:(fileOrUrl?.type||fileOrUrl?.name||'');
+  if(/^video\//i.test(value)||/\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(value))return 'video';
+  if(/^image\//i.test(value)||/\.(jpe?g|png|webp)(?:[?#]|$)/i.test(value))return 'image';
+  return '';
+}
+async function loadPublicGallery(){
+  const box=$('publicGalleryGrid');if(!box||!sb)return;
+  const r=await sb.from('dahira_gallery').select('id,title,description,image_url,event_date').eq('is_published',true).order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(60);
+  if(r.error){box.innerHTML='<div class="loading">Galerie temporairement indisponible.</div>';console.warn(r.error.message);return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>{const media=getGalleryMediaKind(x.image_url)==='video'?'<video src="'+esc(x.image_url)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'" loading="lazy">';return '<article class="card gallery-card">'+media+'<div><h3>'+esc(x.title)+'</h3>'+(x.event_date?'<small>'+esc(formatPortalDate(x.event_date,false))+'</small>':'')+'<p>'+esc(x.description||'')+'</p></div></article>';}).join(''):'<div class="loading">Aucune photo ou vidéo publiée pour le moment.</div>';
+}
+async function loadMemberNotifications(){
+  const box=$('memberNotificationsList');if(!box||!currentMemberRecord||!sb)return;
+  const r=await sb.from('dahira_notifications').select('id,title,message,notification_type,created_at,expires_at').eq('is_published',true).order('created_at',{ascending:false}).limit(50);
+  if(r.error){box.innerHTML='<p class="loading">Chargement des notifications impossible.</p>';console.warn(r.error.message);return;}
+  const rows=(r.data||[]).filter(x=>!x.expires_at||new Date(x.expires_at)>new Date());
+  const count=$('memberNotificationCount');if(count)count.textContent=rows.length+' message(s)';
+  box.innerHTML=rows.length?rows.map(x=>'<article class="notification-item notification-'+esc(x.notification_type)+'"><div><span class="tag">'+esc(({information:'Information',rappel:'Rappel',convocation:'Convocation',important:'Important'})[x.notification_type]||'Information')+'</span><h4>'+esc(x.title)+'</h4><small>'+esc(formatPortalDate(x.created_at))+'</small></div><p>'+esc(x.message)+'</p></article>').join(''):'<p class="loading">Aucune notification pour le moment.</p>';
+}
+async function loadAdminEvents(){
+  if(!sb||!isAdmin)return;const box=$('adminEventRows');if(!box)return;
+  const r=await sb.from('dahira_events').select('*').order('starts_at',{ascending:false});
+  if(r.error){box.innerHTML='<p class="loading">Erreur : '+esc(r.error.message)+'</p>';return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>'<article class="admin-module-row"><div><h3>'+esc(x.title)+'</h3><p>'+esc(formatPortalDate(x.starts_at))+' · '+esc(x.location||'Lieu à préciser')+'</p><p>'+esc(x.description||'')+'</p>'+adminStatusToggle('',x.is_published)+'</div><div class="admin-module-actions"><button type="button" class="table-btn" data-action="toggle-event" data-id="'+esc(x.id)+'" data-published="'+String(x.is_published)+'">'+(x.is_published?'Masquer':'Publier')+'</button><button type="button" class="table-btn danger-btn" data-action="delete-event" data-id="'+esc(x.id)+'">Supprimer</button></div></article>').join(''):'<p class="loading">Aucune activité enregistrée.</p>';
+}
+async function loadAdminGallery(){
+  if(!sb||!canManageContent())return;const box=$('adminGalleryRows');if(!box)return;
+  const r=await sb.from('dahira_gallery').select('*').order('created_at',{ascending:false});
+  if(r.error){box.innerHTML='<p class="loading">Erreur : '+esc(r.error.message)+'</p>';return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>{const media=getGalleryMediaKind(x.image_url)==='video'?'<video src="'+esc(x.image_url)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'">';return '<article class="admin-module-row gallery-admin-row">'+media+'<div><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p>'+adminStatusToggle('',x.is_published)+'</div><div class="admin-module-actions"><button type="button" class="table-btn" data-action="toggle-gallery" data-id="'+esc(x.id)+'" data-published="'+String(x.is_published)+'">'+(x.is_published?'Masquer':'Publier')+'</button><button type="button" class="table-btn danger-btn" data-action="delete-gallery" data-id="'+esc(x.id)+'">Supprimer</button></div></article>';}).join(''):'<p class="loading">Aucun média enregistré.</p>';
+}
+async function loadAdminNotifications(){
+  if(!sb||!isAdmin)return;const box=$('adminNotificationRows');if(!box)return;
+  const r=await sb.from('dahira_notifications').select('id,title,message,notification_type,target_member_id,is_published,created_at').order('created_at',{ascending:false});
+  if(r.error){box.innerHTML='<p class="loading">Erreur : '+esc(r.error.message)+'</p>';return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>'<article class="admin-module-row"><div><h3>'+esc(x.title)+'</h3><p>'+esc(x.message)+'</p><small>'+esc(x.target_member_id?'Notification ciblée':'Tous les membres')+' · '+esc(formatPortalDate(x.created_at))+'</small>'+adminStatusToggle('',x.is_published)+'</div><div class="admin-module-actions"><button type="button" class="table-btn danger-btn" data-action="delete-notification" data-id="'+esc(x.id)+'">Supprimer</button></div></article>').join(''):'<p class="loading">Aucune notification envoyée.</p>';
+}
+async function createAdminEvent(e){
+  e.preventDefault();if(!sb||!isAdmin)return;
+  const title=$('eventTitle').value.trim(),starts=$('eventStartsAt').value,ends=$('eventEndsAt').value;
+  if(!title||!starts){msg('eventMessage','Le titre et la date de début sont obligatoires.');return;}
+  const startDate=new Date(starts),endDate=ends?new Date(ends):null;
+  if(Number.isNaN(startDate.getTime())||(endDate&&endDate<startDate)){msg('eventMessage','Vérifie les dates de cette activité.');return;}
+  const r=await sb.from('dahira_events').insert({title,description:$('eventDescription').value.trim(),starts_at:startDate.toISOString(),ends_at:endDate?endDate.toISOString():null,location:$('eventLocation').value.trim()||null,is_published:$('eventPublished').checked,created_by:currentUser.id});
+  if(r.error){msg('eventMessage','Enregistrement impossible : '+r.error.message);return;}
+  $('adminEventForm').reset();$('eventPublished').checked=true;msg('eventMessage','Activité enregistrée.',true);await loadAdminEvents();await loadPublicEvents();
+}
+async function createAdminGalleryItem(e){
+  e.preventDefault();if(!sb||!canManageContent()||!currentUser)return;
+  const files=Array.from($('galleryImageFile')?.files||[]);
+  const imageUrl=$('galleryImageUrl').value.trim();
+  if(!files.length&&!imageUrl){msg('galleryMessage','Choisis au moins une photo ou une vidéo depuis ton appareil, ou ajoute un lien direct.');return;}
+  if(imageUrl&&!/^https?:\/\//i.test(imageUrl)){msg('galleryMessage','Le lien doit commencer par https:// ou http://.');return;}
+  for(const file of files){
+    const kind=getGalleryMediaKind(file);
+    if(!kind||file.size>(kind==='video'?50:8)*1024*1024){msg('galleryMessage','Format ou taille invalide : photos 8 Mo maximum, vidéos 50 Mo maximum.');return;}
+  }
+  const submit=$('gallerySubmitBtn');if(submit){submit.disabled=true;submit.textContent='Enregistrement…';}
+  const uploadedPaths=[];let saved=0;
+  try{
+    const items=files.length?files:[null];
+    for(const file of items){
+      let finalUrl=imageUrl;
+      if(file){
+        const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-70);
+        const path='gallery/'+currentUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'-'+(safeName||'media');
+        const upload=await sb.storage.from('dahira-gallery').upload(path,file,{upsert:false,contentType:file.type||undefined,cacheControl:'3600'});
+        if(upload.error)throw upload.error;
+        uploadedPaths.push(path);
+        finalUrl=sb.storage.from('dahira-gallery').getPublicUrl(path).data.publicUrl;
+      }
+      const r=await sb.from('dahira_gallery').insert({title:$('galleryTitle').value.trim(),description:$('galleryDescription').value.trim(),image_url:finalUrl,event_date:$('galleryEventDate').value||null,is_published:$('galleryPublished').checked,created_by:currentUser.id});
+      if(r.error)throw r.error;
+      saved++;
+    }
+    $('adminGalleryForm').reset();$('galleryPublished').checked=true;
+    galleryPreviewUrls.forEach(url=>URL.revokeObjectURL(url));galleryPreviewUrls=[];
+    const preview=$('galleryMediaPreview');if(preview){preview.innerHTML='';preview.classList.add('hidden');}
+    msg('galleryMessage',saved+' média(s) enregistré(s) dans la galerie.',true);await loadAdminGallery();await loadPublicGallery();
+  }catch(err){
+    msg('galleryMessage',saved? saved+' média(s) enregistré(s), mais la suite a échoué : '+(err?.message||String(err)):'Ajout impossible : '+(err?.message||String(err)));
+    await loadAdminGallery();await loadPublicGallery();
+  }finally{
+    if(submit){submit.disabled=false;submit.textContent='Enregistrer les médias';}
+  }
+}
+async function createAdminNotification(e){
+  e.preventDefault();if(!sb||!isAdmin)return;
+  const title=$('notificationTitle').value.trim(),message=$('notificationMessage').value.trim();
+  if(!title||!message){msg('notificationMessageStatus','Le titre et le message sont obligatoires.');return;}
+  const target=$('notificationTarget').value||null,expiry=$('notificationExpires').value;
+  const r=await sb.from('dahira_notifications').insert({title,message,notification_type:$('notificationType').value,target_member_id:target,is_published:true,expires_at:expiry?new Date(expiry).toISOString():null,created_by:currentUser.id});
+  if(r.error){msg('notificationMessageStatus','Envoi impossible : '+r.error.message);return;}
+  $('adminNotificationForm').reset();msg('notificationMessageStatus','Notification envoyée.',true);await loadAdminNotifications();
+}
+async function initPortalAdminModules(){
+  if(!sb||(!isAdmin&&!isContentManager))return;
+  const select=$('notificationTarget');if(isAdmin&&select){
+    const r=await sb.from('members').select('id,member_number,first_name,last_name').eq('status','active').order('first_name');
+    if(!r.error)select.innerHTML='<option value="">Tous les membres actifs</option>'+(r.data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_number)+' — '+esc(m.first_name)+' '+esc(m.last_name)+'</option>').join('');
+  }
+  const tasks=[loadAdminGallery()];if(isAdmin)tasks.push(loadAdminEvents(),loadAdminNotifications());await Promise.all(tasks);
+}
+async function handlePortalAdminAction(button){
+  if(!sb||!canManageContent())return;const id=button.dataset.id,action=button.dataset.action;
+  if(!isAdmin&&!['toggle-gallery','delete-gallery'].includes(action))return;
+  if(action==='toggle-event'||action==='toggle-gallery'){
+    const table=action==='toggle-event'?'dahira_events':'dahira_gallery';
+    const r=await sb.from(table).update({is_published:button.dataset.published!=='true',updated_at:new Date().toISOString()}).eq('id',id);
+    if(r.error){alert('Modification impossible : '+r.error.message);return;}
+    if(table==='dahira_events'){await loadAdminEvents();await loadPublicEvents();}else{await loadAdminGallery();await loadPublicGallery();}
+  }else if(action==='delete-event'||action==='delete-gallery'||action==='delete-notification'){
+    if(!confirm('Supprimer définitivement cet élément ?'))return;
+    const table=action==='delete-event'?'dahira_events':action==='delete-gallery'?'dahira_gallery':'dahira_notifications';
+    const r=await sb.from(table).delete().eq('id',id).select('id').maybeSingle();
+    if(r.error||!r.data){alert('Suppression impossible : '+(r.error?.message||'aucune ligne supprimée'));return;}
+    if(table==='dahira_events'){await loadAdminEvents();await loadPublicEvents();}
+    if(table==='dahira_gallery'){await loadAdminGallery();await loadPublicGallery();}
+    if(table==='dahira_notifications')await loadAdminNotifications();
+  }
+}
+
+
 async function loadPublicCommissions(){
   const select=$('requestCommission');
   if(!select||!sb)return;
@@ -1939,6 +2097,8 @@ document.addEventListener('click', async function(e) {
   const id = button.dataset.id;
   if (!id) return;
   const financeActions=new Set(['print-receipt','delete-contribution','edit-contribution','edit-payment','confirm-payment','cancel-payment']);
+  const portalActions=new Set(['toggle-event','delete-event','toggle-gallery','delete-gallery','delete-notification']);
+  if(portalActions.has(button.dataset.action)){if(!isAdmin&&!(isContentManager&&['toggle-gallery','delete-gallery'].includes(button.dataset.action))){alert('Action réservée à la gestion des contenus.');return;}await handlePortalAdminAction(button);return;}
   if(!isAdmin && !(isFinance && financeActions.has(button.dataset.action))){
     alert("Action réservée à l'administration ou à la gestion financière.");return;
   }
