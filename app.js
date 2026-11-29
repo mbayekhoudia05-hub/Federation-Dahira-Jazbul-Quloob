@@ -103,7 +103,7 @@ async function auth(e){
   const password=$('password').value;
 
   const r=signupMode
-    ? await sb.auth.signUp({email,password,options:{emailRedirectTo:window.location.href}})
+    ? await sb.auth.signUp({email,password,options:{emailRedirectTo:'https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quluub/'}})
     : await sb.auth.signInWithPassword({email,password});
 
   if(r.error){
