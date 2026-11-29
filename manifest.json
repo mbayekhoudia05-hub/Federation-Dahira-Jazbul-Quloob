@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "name": "Fédération Dahira Jazbul Quloob",
+  "short_name": "Fédération DJQ",
+  "description": "Application officielle de la Fédération Dahira Jazbul Quloob.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f5f8f6",
+  "theme_color": "#075c2d",
+  "icons": [
+    {
+      "src": "./logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./logo.jpeg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    }
+  ]
+}
