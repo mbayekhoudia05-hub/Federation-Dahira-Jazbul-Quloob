@@ -10,6 +10,8 @@
     <a href="#dahiraCharters">📜 <span>Chartes du Dahira</span></a>
     <a href="#admin" id="adminNav" class="hidden" data-admin-target="admin">⚙ <span>Gérer les contenus</span></a>
     <a href="#annonces">▣ <span>Annonces</span></a>
+    <a href="#activites">▦ <span>Agenda et activités</span></a>
+    <a href="#galerie">▧ <span>Galerie</span></a>
     <a href="#adminDashboard" id="dashboardNav" class="hidden" data-admin-target="adminDashboard">▦ <span>Tableau de bord</span></a>
     <a href="#members" id="membersNav" class="hidden" data-admin-target="members">♙ <span>Membres</span></a>
     <a href="#commissions" id="commissionsNav" class="hidden" data-admin-target="commissions">♧ <span>Commissions</span></a>
@@ -20,6 +22,9 @@
     <a href="#unpaidMembers" id="unpaidNav" class="hidden" data-admin-target="unpaidMembers">◷ <span>Suivi paiements</span></a>
     <a href="#paymentTransactions" id="paymentsNav" class="hidden" data-admin-target="paymentTransactions">▣ <span>Paiements</span></a>
     <a href="#membershipRequests" id="membershipRequestsNav" class="hidden" data-admin-target="membershipRequests">✉ <span>Demandes d’adhésion</span> <b id="membershipRequestBadge" class="request-count hidden">0</b></a>
+    <a href="#adminEvents" id="eventsNav" class="hidden" data-admin-target="adminEvents">▦ <span>Gérer l’agenda</span></a>
+    <a href="#adminGallery" id="galleryNav" class="hidden" data-admin-target="adminGallery">▧ <span>Gérer la galerie</span></a>
+    <a href="#adminNotifications" id="notificationsNav" class="hidden" data-admin-target="adminNotifications">♢ <span>Notifications</span></a>
   </nav>
   <div class="sidebar-account"><button id="loginBtn">Connexion</button><button id="logoutBtn" class="hidden">Déconnexion</button></div>
 </aside>
@@ -66,6 +71,17 @@
 <section id="admin" class="section hidden"><div class="head"><span>ADMINISTRATION</span><h2>Gérer les contenus</h2></div><form id="contentForm"><label>Type<select id="type"><option value="khasside">Khassaïde</option><option value="audio">Audio</option><option value="video">Vidéo</option><option value="cours">Cours</option><option value="annonce">Annonce</option><option value="information">Information du Dahira</option><option value="charte">Charte du Dahira</option></select></label><label>Titre<input id="title" required></label><label>Description<textarea id="description"></textarea></label><label for="charterText">Texte intégral du règlement (pour une charte)<textarea id="charterText" rows="18" placeholder="Collez ici le texte officiel complet du règlement. Le texte sera affiché directement dans la plateforme."></textarea><small>Le texte est conservé tel quel et visible par les membres et l’administrateur.</small></label><label class="pdf-upload-label">📄 Ajouter un document PDF (facultatif, notamment pour les chartes)<input id="contentPdf" type="file" accept="application/pdf,.pdf"><small>PDF uniquement, 15 Mo maximum. Le document sera consultable par tous les visiteurs.</small></label><p id="pdfCurrentInfo" class="pdf-current-info">PDF facultatif — 15 Mo maximum.</p><label>Lien du contenu (facultatif)<input id="external_url" type="url" placeholder="https://..."></label><input id="editingContentId" type="hidden"><div class="button-row"><button class="primary" id="contentSubmitBtn" type="submit">Publier</button><button class="secondary hidden" id="cancelContentEditBtn" type="button">Annuler la modification</button></div><p id="formMessage"></p></form><div class="head content-admin-list-head"><h2>Contenus publiés</h2><p>Modifie un contenu existant ou ajoute une nouvelle information/charte.</p></div><div id="adminContentRows" class="content-admin-list"><div class="loading">Chargement…</div></div><div class="head content-admin-list-head"><h2>Consultation des chartes</h2><p>Les chartes publiées sont consultables ici par l’administrateur, avec lecture PDF et téléchargement.</p></div><div id="adminChartersList" class="content-admin-list"><div class="loading">Chargement des chartes…</div></div></section>
 
 <section id="annonces" class="section alt"><div class="head"><span>INFORMATIONS</span><h2>Annonces</h2></div><div id="announcementGrid" class="grid"></div></section>
+
+<section id="activites" class="section">
+  <div class="head"><span>VIE DU DAHIRA</span><h2>Agenda et activités de la Fédération</h2><p>Retrouvez les rencontres, séances et événements publiés par l’administration.</p></div>
+  <div id="publicEventsGrid" class="grid"><div class="loading">Chargement de l’agenda…</div></div>
+</section>
+
+<section id="galerie" class="section alt">
+  <div class="head"><span>EN IMAGES</span><h2>Galerie de la Fédération</h2><p>Les photos publiées par l’administration, classées par date et par activité.</p></div>
+  <div id="publicGalleryGrid" class="grid"><div class="loading">Chargement de la galerie…</div></div>
+</section>
+
 
 <section id="membershipFormSection" class="section">
   <div class="head">
@@ -115,6 +131,51 @@
 </section>
 
 <section id="adminDashboard" class="section hidden"><div class="head"><span>ESPACE ADMINISTRATEUR</span><h2>Tableau de bord</h2><p>Bienvenue dans la gestion de votre Dahira. Choisissez une rubrique dans le menu à gauche.</p></div><div class="stats contribution-stats"><div class="stat"><strong id="dashMembers">0</strong><span>Membres actifs</span></div><div class="stat"><strong id="dashContributions">0 FCFA</strong><span>Encaissé ce mois</span></div><div class="stat"><strong id="dashPending">0</strong><span>Demandes à traiter</span></div><div class="stat"><strong id="dashPayments">0</strong><span>Paiements en attente</span></div></div></section>
+
+<section id="adminEvents" class="section hidden">
+  <div class="head"><span>ESPACE ADMINISTRATEUR</span><h2>Agenda et activités</h2><p>Crée, publie ou retire les événements du calendrier public.</p></div>
+  <div class="admin-workspace-group-title"><span>PROGRAMMATION</span><h3>Créer une activité</h3><p>Renseignez le programme, les dates et le lieu avant publication.</p></div><form id="adminEventForm" class="member-form">
+    <h3>Ajouter une activité</h3>
+    <label>Titre<input id="eventTitle" maxlength="180" required></label>
+    <label>Description<textarea id="eventDescription" rows="3" maxlength="3000"></textarea></label>
+    <div class="form-row"><label>Date et heure de début<input id="eventStartsAt" type="datetime-local" required></label><label>Date et heure de fin (facultatif)<input id="eventEndsAt" type="datetime-local"></label></div>
+    <label>Lieu<input id="eventLocation" maxlength="250" placeholder="Lieu de la rencontre"></label>
+    <label class="inline-check"><input id="eventPublished" type="checkbox" checked> Publier immédiatement</label>
+    <button class="primary" type="submit">Enregistrer l’activité</button><p id="eventMessage" role="status" aria-live="polite"></p>
+  </form>
+  <div class="admin-workspace-group-title"><span>CALENDRIER</span><h3>Activités enregistrées</h3><p>Retrouvez les événements et gérez leur publication.</p></div><div id="adminEventRows" class="admin-module-list"><div class="loading">Chargement…</div></div>
+</section>
+
+<section id="adminGallery" class="section hidden">
+  <div class="head"><span>ESPACE ADMINISTRATEUR</span><h2>Galerie photos et vidéos</h2><p>Ajoute plusieurs photos et vidéos en une seule sélection depuis ton téléphone ou ton ordinateur. Les médias publiés seront visibles dans la galerie.</p></div>
+  <div class="admin-workspace-group-title"><span>AJOUT DE MÉDIAS</span><h3>Publier plusieurs médias</h3><p>Sélectionne une ou plusieurs photos et vidéos, puis enregistre-les ensemble.</p></div><form id="adminGalleryForm" class="member-form">
+    <h3>Ajouter des photos et vidéos</h3>
+    <label>Titre commun aux médias sélectionnés<input id="galleryTitle" maxlength="180" required></label>
+    <label>Description commune (facultatif)<textarea id="galleryDescription" rows="3" maxlength="2000"></textarea></label>
+    <label>Photos et vidéos depuis le téléphone ou l’ordinateur<input id="galleryImageFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.m4v" multiple></label>
+    <div id="galleryMediaPreview" class="gallery-media-preview hidden" aria-live="polite"></div>
+    <p class="gallery-upload-help">Photos : JPG, PNG ou WebP (8 Mo maximum chacune). Vidéos : MP4, WebM ou MOV (50 Mo maximum chacune). Tu peux sélectionner plusieurs fichiers à la fois.</p>
+    <label>Lien direct d’un média (facultatif, un seul)<input id="galleryImageUrl" type="url" placeholder="https://…"></label>
+    <label>Date de l’activité (facultatif)<input id="galleryEventDate" type="date"></label>
+    <label class="inline-check"><input id="galleryPublished" type="checkbox" checked> Publier immédiatement</label>
+    <button class="primary" id="gallerySubmitBtn" type="submit">Enregistrer les médias</button><p id="galleryMessage" role="status" aria-live="polite"></p>
+  </form>
+  <div class="admin-workspace-group-title"><span>COLLECTION</span><h3>Médias de la galerie</h3><p>Consulte et gère les photos et vidéos déjà ajoutées.</p></div><div id="adminGalleryRows" class="admin-module-list"><div class="loading">Chargement…</div></div>
+</section>
+
+<section id="adminNotifications" class="section hidden">
+  <div class="head"><span>ESPACE ADMINISTRATEUR</span><h2>Centre de notifications</h2><p>Envoie une information générale à tous les membres actifs ou un message à un membre précis.</p></div>
+  <div class="admin-workspace-group-title"><span>DIFFUSION</span><h3>Rédiger un message</h3><p>Choisissez le type de notification et son destinataire avec attention.</p></div><form id="adminNotificationForm" class="member-form">
+    <h3>Nouvelle notification</h3>
+    <label>Titre<input id="notificationTitle" maxlength="180" required></label>
+    <label>Message<textarea id="notificationMessage" rows="4" maxlength="3000" required></textarea></label>
+    <div class="form-row"><label>Type<select id="notificationType"><option value="information">Information</option><option value="rappel">Rappel</option><option value="convocation">Convocation</option><option value="important">Important</option></select></label><label>Destinataire<select id="notificationTarget"><option value="">Tous les membres actifs</option></select></label></div>
+    <label>Date d’expiration (facultatif)<input id="notificationExpires" type="datetime-local"></label>
+    <button class="primary" type="submit">Envoyer la notification</button><p id="notificationMessageStatus" role="status" aria-live="polite"></p>
+  </form>
+  <div class="admin-workspace-group-title"><span>HISTORIQUE</span><h3>Notifications envoyées</h3><p>Retrouvez les communications déjà enregistrées.</p></div><div id="adminNotificationRows" class="admin-module-list"><div class="loading">Chargement…</div></div>
+</section>
+
 
 <section id="members" class="section alt hidden"><div class="head"><span>ESPACE ADMINISTRATEUR</span><h2>Gestion des membres</h2><p>Ajoute les membres, leur photo et génère leur carte avec QR Code.</p><button type="button" class="primary" data-action="export-members">📥 Exporter la liste des membres (CSV)</button> <button type="button" class="primary" id="printAllMemberCardsBtn">🖨️ Imprimer toutes les cartes</button></div><div class="stats"><div class="stat"><strong id="memberCount">0</strong><span>Membres actifs</span></div><div class="stat"><strong id="totalMemberCount">0</strong><span>Total membres</span></div></div><form id="memberForm" class="member-form"><h3>Ajouter un membre</h3><div class="form-row"><label>Prénom<input id="memberFirstName" required></label><label>Nom<input id="memberLastName" required></label></div><div class="form-row"><label>Téléphone<input id="memberPhone" type="tel" placeholder="77 000 00 00"></label><label>Email<input id="memberEmail" type="email"></label></div><label for="memberCommission">Commission du membre (facultatif)</label><select id="memberCommission"><option value="">Aucune commission (facultatif)</option></select><label class="photo-upload-label">📷 Photo du membre<input id="memberPhoto" type="file" accept="image/jpeg,image/png,image/webp"><small>Choisis une photo JPG, PNG ou WEBP (5 Mo maximum). Elle sera automatiquement enregistrée sur la carte.</small></label><div id="photoPreviewWrap" class="photo-preview hidden"><img id="photoPreview" src="logo.jpeg" alt="Aperçu"><div><strong>Aperçu de la photo</strong><span id="photoPreviewName"></span></div></div><button class="primary">Créer le membre</button><p id="memberMessage"></p></form><label class="member-search-label">Rechercher un membre<input id="memberDirectorySearch" type="search" placeholder="Nom, prénom ou numéro de membre" autocomplete="off"><small id="memberDirectorySearchCount"></small></label><div class="member-table-wrap"><table><thead><tr><th>N° membre</th><th>Nom</th><th>Commission</th><th>Téléphone</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead><tbody id="memberRows"><tr><td colspan="7">Aucun membre.</td></tr></tbody></table></div></section>
 
@@ -479,6 +540,12 @@
     <div class="stat"><strong id="myPaymentCount">0</strong><span>Paiements enregistrés</span></div>
   </div>
 
+  <div id="memberNotificationsPanel" class="card member-notifications-card">
+    <div class="section-inline-heading"><h3>♢ Mes notifications</h3><span id="memberNotificationCount" class="status-pill">0 message</span></div>
+    <div id="memberNotificationsList"><div class="loading">Chargement des notifications…</div></div>
+  </div>
+
+  
   <div class="card">
     <h3>👤 Mon profil</h3>
     <p><b>Nom :</b> <span id="myMemberName">—</span></p>
