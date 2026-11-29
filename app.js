@@ -392,6 +392,20 @@ async function init(){
  $('myMemberCardBtn')?.addEventListener('click',()=>void showMyMemberCard());
  $('closeCardBtn').onclick=()=>hide('memberCard');
  $('contributionForm').onsubmit=addContribution;
+ $('memberSearch')?.addEventListener('input',renderMemberDirectory);
+ $('memberStatusFilter')?.addEventListener('change',renderMemberDirectory);
+ $('memberCommissionFilter')?.addEventListener('change',renderMemberDirectory);
+ $('memberSearchReset')?.addEventListener('click',()=>{
+  if($('memberSearch'))$('memberSearch').value='';
+  if($('memberStatusFilter'))$('memberStatusFilter').value='';
+  if($('memberCommissionFilter'))$('memberCommissionFilter').value='';
+  renderMemberDirectory();
+ });
+ $('contributionMemberSearch')?.addEventListener('input',renderContributionMemberOptions);
+ $('contributionMemberSearchReset')?.addEventListener('click',()=>{
+  if($('contributionMemberSearch'))$('contributionMemberSearch').value='';
+  renderContributionMemberOptions();
+ });
  ['contributionSearch','contributionHistoryMonth','contributionHistoryCategory','contributionHistoryStatus'].forEach(id=>{
    const input=$(id);
    if(input) input.addEventListener(input.tagName==='INPUT'&&input.type==='search'?'input':'change',()=>renderContributionRows(window.__contributionRows||[]));
@@ -727,12 +741,20 @@ async function submitMemberReport(e){
 async function loadContributionMembers(){
   if(!sb||!isAdmin)return;
   const r=await sb.from('members')
-    .select('id,member_number,first_name,last_name,status')
+    .select('id,member_number,first_name,last_name,status,phone')
     .order('first_name',{ascending:true});
   if(r.error){msg('contributionMessage',r.error.message);return}
-  const active=(r.data||[]).filter(m=>m.status==='active');
-  $('contributionMember').innerHTML='<option value="">Sélectionner un membre</option>'+
-    active.map(m=>`<option value="${esc(m.id)}">${esc(m.member_number)} — ${esc(m.first_name)} ${esc(m.last_name)}</option>`).join('');
+  window.__activeContributionMembers=(r.data||[]).filter(m=>m.status==='active');
+  renderContributionMemberOptions();
+}
+function renderContributionMemberOptions(){
+ const select=$('contributionMember');if(!select)return;
+ const query=normalizeMemberSearch($('contributionMemberSearch')?.value||'');
+ const selected=select.value;
+ const members=window.__activeContributionMembers||[];
+ const filtered=members.filter(m=>normalizeMemberSearch([m.member_number,m.first_name,m.last_name,m.first_name+' '+m.last_name,m.phone].join(' ')).includes(query));
+ select.innerHTML='<option value="">Sélectionner un membre ('+filtered.length+')</option>'+filtered.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_number)+' — '+esc(m.first_name)+' '+esc(m.last_name)+(m.phone?' · '+esc(m.phone):'')+'</option>').join('');
+ if(selected&&filtered.some(m=>String(m.id)===String(selected)))select.value=selected;
 }
 
 async function loadContributions(){
@@ -1112,7 +1134,15 @@ async function loadMembers(){
   if(!cr.error)for(const c of cr.data||[])commissionNames[c.id]=c.name;
   $('totalMemberCount').textContent=String(rows.length);
   $('memberCount').textContent=String(rows.filter(x=>x.status==='active').length);
-  box.innerHTML=rows.length?rows.map(x=>'<tr><td><strong>'+esc(x.member_number)+'</strong></td><td><div class="member-mini"><img src="'+esc(x.photo_url||'logo.jpeg')+'" alt=""><span>'+esc(x.first_name)+' '+esc(x.last_name)+'</span></div></td><td>'+esc(commissionNames[x.commission_id]||'Non affecté')+'</td><td>'+esc(x.phone||'—')+'</td><td>'+esc(x.membership_date||'—')+'</td><td><span class="status '+(x.status==='active'?'active':'inactive')+'">'+(x.status==='active'?'Actif':'Inactif')+'</span></td><td><button class="table-btn" data-action="edit-member" data-id="'+esc(x.id)+'">Modifier</button> <button class="table-btn" data-action="show-member-card" data-id="'+esc(x.id)+'">Voir carte</button> <button class="table-btn" data-action="toggle-member-status" data-status="'+esc(x.status||'active')+'" data-id="'+esc(x.id)+'">'+(x.status==='active'?'Désactiver':'Réactiver')+'</button> <button class="table-btn danger-btn" data-action="delete-member" data-id="'+esc(x.id)+'">Supprimer</button></td></tr>').join(''):'<tr><td colspan="7">Aucun membre enregistré dans la base.</td></tr>';
+  window.__federationMembers=rows;
+  window.__federationCommissionNames=commissionNames;
+  const commissionFilter=$('memberCommissionFilter');
+  if(commissionFilter){
+    const selected=commissionFilter.value;
+    commissionFilter.innerHTML='<option value="">Toutes les commissions</option>'+Object.entries(commissionNames).sort((x,y)=>x[1].localeCompare(y[1],'fr')).map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
+    commissionFilter.value=selected;
+  }
+  renderMemberDirectory();
   msg('memberMessage',rows.length+' membre(s) chargé(s).'+(cr.error?' Les commissions n’ont pas pu être récupérées : '+cr.error.message:''),!cr.error);
  }catch(err){
   box.innerHTML='<tr><td colspan="7">Erreur inattendue : '+esc(err?.message||String(err))+'</td></tr>';
@@ -1120,6 +1150,22 @@ async function loadMembers(){
  }
 }
 
+function normalizeMemberSearch(value){
+ return String(value??'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLocaleLowerCase('fr').trim();
+}
+function renderMemberDirectory(){
+ const box=$('memberRows');if(!box)return;
+ const search=normalizeMemberSearch($('memberSearch')?.value||'');
+ const status=$('memberStatusFilter')?.value||'';
+ const commission=$('memberCommissionFilter')?.value||'';
+ const rows=(window.__federationMembers||[]).filter(m=>{
+  const haystack=normalizeMemberSearch([m.member_number,m.first_name,m.last_name,m.phone,m.email, m.first_name+' '+m.last_name,m.last_name+' '+m.first_name].join(' '));
+  return (!search||haystack.includes(search))&&(!status||m.status===status)&&(!commission||m.commission_id===commission);
+ });
+ const names=window.__federationCommissionNames||{};
+ box.innerHTML=rows.length?rows.map(x=>'<tr><td><strong>'+esc(x.member_number)+'</strong></td><td><div class="member-mini"><img src="'+esc(x.photo_url||'logo.jpeg')+'" alt=""><span>'+esc(x.first_name)+' '+esc(x.last_name)+'</span></div></td><td>'+esc(names[x.commission_id]||'Non affecté')+'</td><td>'+esc(x.phone||'—')+'</td><td>'+esc(x.membership_date||'—')+'</td><td><span class="status '+(x.status==='active'?'active':'inactive')+'">'+(x.status==='active'?'Actif':'Inactif')+'</span></td><td><button class="table-btn" data-action="edit-member" data-id="'+esc(x.id)+'">Modifier</button> <button class="table-btn" data-action="show-member-card" data-id="'+esc(x.id)+'">Voir carte</button> <button class="table-btn" data-action="toggle-member-status" data-status="'+esc(x.status||'active')+'" data-id="'+esc(x.id)+'">'+(x.status==='active'?'Désactiver':'Réactiver')+'</button> <button class="table-btn danger-btn" data-action="delete-member" data-id="'+esc(x.id)+'">Supprimer</button></td></tr>').join(''):'<tr><td colspan="7">Aucun membre ne correspond à cette recherche.</td></tr>';
+ const count=$('memberSearchCount');if(count)count.textContent=rows.length+' résultat(s) sur '+(window.__federationMembers||[]).length;
+}
 async function toggleMemberStatus(id,nextStatus){
  if(!isAdmin||!currentUser)return;
  const label=nextStatus==='active'?'réactiver':'désactiver';
