@@ -17,6 +17,7 @@ function showAdminSection(id){
   if(!isAdmin)return;
   const allowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters','federationTools'];
   if(!allowed.includes(id))return;
+  if(id==='federationTools')document.dispatchEvent(new Event('djq:load-tools'));
   allowed.forEach(hide);
   show(id);
   const link=document.querySelector('[data-admin-target="'+id+'"]');
@@ -450,6 +451,7 @@ async function setUser(u){
     .maybeSingle();
 
   isAdmin=r.data?.role==='admin';
+  document.dispatchEvent(new CustomEvent('djq:auth-ready',{detail:{isAdmin}}));
   setAdminUI();
 
   await sb.rpc('link_my_member_account');
