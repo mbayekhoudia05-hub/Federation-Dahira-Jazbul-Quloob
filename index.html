@@ -1,5 +1,5 @@
 <!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="apple-touch-icon" href="./logo.jpeg"><title>FÉDÉRATION DAHIRA JAZBUL QULOOB</title><meta name="description" content="Plateforme officielle de la Fédération Dahira Jazbul Quloob : informations, chartes, annonces et espace des membres."><meta name="robots" content="index, follow"><link rel="canonical" href="https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/"><meta property="og:type" content="website"><meta property="og:title" content="FÉDÉRATION DAHIRA JAZBUL QULOOB"><meta property="og:description" content="Informations, chartes, annonces et espace des membres du Dahira Jazbul Quloub — Fédération."><meta property="og:url" content="https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/"><link rel="stylesheet" href="style.css?v=20261129-federation-portal-modules-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="config.js"></script><script defer src="app.js?v=20261129-federation-portal-modules-v1"></script>
-<script defer src="cash-management.js?v=20261129-cash-federation-v1"></script></head><body>
+<script defer src="cash-management.js?v=20261129-cash-federation-v1"></script><script defer src="project-workspace.js?v=20261129-project-workspace-v1"></script></head><body>
 <aside id="appSidebar" class="app-sidebar" aria-label="Navigation principale">
   <a class="brand" href="#accueil"><img src="logo.jpeg" alt="Logo du Daara"><span><b>FÉDÉRATION DAHIRA JAZBUL QULOOB</b><small>Plateforme du Dahira</small></span></a>
   <div class="sidebar-caption">MENU PRINCIPAL</div>
@@ -22,6 +22,7 @@
     <a href="#unpaidMembers" id="unpaidNav" class="hidden" data-admin-target="unpaidMembers">◷ <span>Suivi paiements</span></a>
     <a href="#paymentTransactions" id="paymentsNav" class="hidden" data-admin-target="paymentTransactions">▣ <span>Paiements</span></a>
     <a href="#membershipRequests" id="membershipRequestsNav" class="hidden" data-admin-target="membershipRequests">✉ <span>Demandes d’adhésion</span> <b id="membershipRequestBadge" class="request-count hidden">0</b></a>
+    <a href="#personalProject" id="personalProjectNav" class="hidden" data-admin-target="personalProject">🔒 <span>Mon projet personnel</span></a>
     <a href="#adminEvents" id="eventsNav" class="hidden" data-admin-target="adminEvents">▦ <span>Gérer l’agenda</span></a>
     <a href="#adminGallery" id="galleryNav" class="hidden" data-admin-target="adminGallery">▧ <span>Gérer la galerie</span></a>
     <a href="#adminNotifications" id="notificationsNav" class="hidden" data-admin-target="adminNotifications">♢ <span>Notifications</span></a>
@@ -131,6 +132,25 @@
 </section>
 
 <section id="adminDashboard" class="section hidden"><div class="head"><span>ESPACE ADMINISTRATEUR</span><h2>Tableau de bord</h2><p>Bienvenue dans la gestion de votre Dahira. Choisissez une rubrique dans le menu à gauche.</p></div><div class="stats contribution-stats"><div class="stat"><strong id="dashMembers">0</strong><span>Membres actifs</span></div><div class="stat"><strong id="dashContributions">0 FCFA</strong><span>Encaissé ce mois</span></div><div class="stat"><strong id="dashPending">0</strong><span>Demandes à traiter</span></div><div class="stat"><strong id="dashPayments">0</strong><span>Paiements en attente</span></div></div></section>
+
+<section id="personalProject" class="section hidden">
+  <div class="head"><span>ESPACE PERSONNEL CONFIDENTIEL</span><h2>Mon projet de développement</h2><p>Chaque compte dispose de son propre dossier. Les informations enregistrées ne sont visibles que par le compte propriétaire.</p></div>
+  <form id="personalProjectForm" class="member-form">
+    <h3>Informations générales</h3>
+    <label>Titre du projet<input id="projectTitle" maxlength="180" required placeholder="Nom de mon projet"></label>
+    <div class="form-row"><label>Date de début<input id="projectStartDate" type="date"></label><label>Date de fin prévue<input id="projectEndDate" type="date"></label></div>
+    <label>Objectif principal<textarea id="projectObjective" rows="3" maxlength="3000" placeholder="Décris ce que tu souhaites réaliser…"></textarea></label>
+    <div class="form-row"><label>Nombre de participants<input id="projectParticipants" type="number" min="0" step="1"></label><label>Budget cible (FCFA)<input id="projectTargetBudget" type="number" min="0" step="1"></label></div>
+    <div class="form-row"><label>Contribution par participant (FCFA)<input id="projectContributionAmount" type="number" min="0" step="1"></label><label>Fréquence<select id="projectContributionFrequency"><option value="monthly">Mensuelle</option><option value="weekly">Hebdomadaire</option><option value="once">Une seule fois</option><option value="other">Autre</option></select></label></div>
+    <div class="admin-workspace-group-title"><span>PRÉVISION</span><h3>Postes de dépenses</h3><p>Ajoute les équipements, travaux ou services prévus. Le total est calculé automatiquement.</p></div>
+    <div id="projectBudgetLines" class="project-budget-lines"></div>
+    <button type="button" class="secondary" id="addProjectBudgetLine">＋ Ajouter un poste</button>
+    <p class="project-budget-total"><b>Total estimatif :</b> <strong id="projectBudgetTotal">0 FCFA</strong></p>
+    <label>Notes et organisation<textarea id="projectNotes" rows="5" maxlength="6000" placeholder="Étapes, responsables, partenaires, observations…"></textarea></label>
+    <div class="project-actions"><button type="submit" class="primary">Enregistrer mon projet</button><button type="button" class="secondary" id="printPersonalProject">Imprimer / PDF</button></div>
+    <p id="personalProjectStatus" role="status" aria-live="polite">Connecte-toi pour ouvrir ton dossier.</p>
+  </form>
+</section>
 
 <section id="adminEvents" class="section hidden">
   <div class="head"><span>ESPACE ADMINISTRATEUR</span><h2>Agenda et activités</h2><p>Crée, publie ou retire les événements du calendrier public.</p></div>
