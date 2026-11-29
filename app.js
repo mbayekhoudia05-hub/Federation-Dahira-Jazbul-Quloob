@@ -745,7 +745,7 @@ async function submitMemberReport(e){
     auth_user_id:currentUser.id
   });
 }
-async async function loadContributionMembers(){
+async function loadContributionMembers(){
  if(!sb||!canManageFinance())return;
  const r=await sb.from('members').select('id,member_number,first_name,last_name,status').eq('status','active').order('first_name',{ascending:true});
  if(r.error){msg('contributionMessage',r.error.message);return;}
