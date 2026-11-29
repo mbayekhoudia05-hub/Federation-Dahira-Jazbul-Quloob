@@ -1,4 +1,5 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="apple-touch-icon" href="./logo.jpeg"><title>FÉDÉRATION DAHIRA JAZBUL QULOOB</title><meta name="description" content="Plateforme officielle de la Fédération Dahira Jazbul Quloob : informations, chartes, annonces et espace des membres."><meta name="robots" content="index, follow"><link rel="canonical" href="https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/"><meta property="og:type" content="website"><meta property="og:title" content="FÉDÉRATION DAHIRA JAZBUL QULOOB"><meta property="og:description" content="Informations, chartes, annonces et espace des membres du Dahira Jazbul Quloub — Fédération."><meta property="og:url" content="https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/"><link rel="stylesheet" href="style.css?v=20261107-card-text-larger-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="config.js"></script><script defer src="app.js?v=20261107-centered-member-card-v1"></script></head><body>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" type="image/svg+xml" href="./favicon.svg"><link rel="apple-touch-icon" href="./logo.jpeg"><title>FÉDÉRATION DAHIRA JAZBUL QULOOB</title><meta name="description" content="Plateforme officielle de la Fédération Dahira Jazbul Quloob : informations, chartes, annonces et espace des membres."><meta name="robots" content="index, follow"><link rel="canonical" href="https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/"><meta property="og:type" content="website"><meta property="og:title" content="FÉDÉRATION DAHIRA JAZBUL QULOOB"><meta property="og:description" content="Informations, chartes, annonces et espace des membres du Dahira Jazbul Quloub — Fédération."><meta property="og:url" content="https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/"><link rel="stylesheet" href="style.css?v=20261107-card-text-larger-v1"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script><script src="config.js"></script><script defer src="app.js?v=20261107-centered-member-card-v1"></script>
+<script defer src="cash-management.js?v=20261129-cash-federation-v1"></script></head><body>
 <aside id="appSidebar" class="app-sidebar" aria-label="Navigation principale">
   <a class="brand" href="#accueil"><img src="logo.jpeg" alt="Logo du Daara"><span><b>FÉDÉRATION DAHIRA JAZBUL QULOOB</b><small>Plateforme du Dahira</small></span></a>
   <div class="sidebar-caption">MENU PRINCIPAL</div>
@@ -14,6 +15,7 @@
     <a href="#commissions" id="commissionsNav" class="hidden" data-admin-target="commissions">♧ <span>Commissions</span></a>
     <a href="#contributions" id="contributionsNav" class="hidden" data-admin-target="contributions">₣ <span>Cotisations</span></a>
     <a href="#financeDashboard" id="financeNav" class="hidden" data-admin-target="financeDashboard">▥ <span>Finances</span></a>
+    <a href="#cashManagement" id="cashNav" class="hidden" data-admin-target="cashManagement">🏦 <span>Gestion de caisse</span></a>
     <a href="#posters" id="postersNav" class="hidden" data-admin-target="posters">🎨 <span>Générateur d’affiches</span></a>
     <a href="#unpaidMembers" id="unpaidNav" class="hidden" data-admin-target="unpaidMembers">◷ <span>Suivi paiements</span></a>
     <a href="#paymentTransactions" id="paymentsNav" class="hidden" data-admin-target="paymentTransactions">▣ <span>Paiements</span></a>
@@ -285,6 +287,72 @@
       </tbody>
     </table>
   </div>
+</section>
+
+<section id="cashManagement" class="section hidden">
+  <div class="head">
+    <span>TRÉSORERIE DU DAHIRA</span>
+    <h2>🏦 Gestion de caisse</h2>
+    <p>Une seule caisse générale, répartie en quatre sous-caisses de suivi. Toutes les recettes restent dans la caisse générale et ne sont comptées qu’une seule fois.</p>
+  </div>
+  <div class="stats contribution-stats">
+    <div class="stat"><strong id="cashTotalBalance">0 FCFA</strong><span>Solde total disponible</span></div>
+    <div class="stat"><strong id="cashGeneralBalance">0 FCFA</strong><span>Solde caisse générale</span></div>
+    <div class="stat"><strong id="cashTotalIncome">0 FCFA</strong><span>Total des entrées suivies</span></div>
+    <div class="stat"><strong id="cashTotalOutflow">0 FCFA</strong><span>Total des sorties suivies</span></div>
+  </div>
+  <div class="finance-dashboard-group-title"><span>CAISSES</span><h3>Vue par caisse</h3><p>Les transferts entre caisses déplacent l'argent sans le compter comme une nouvelle recette du Dahira.</p></div>
+  <div class="member-table-wrap"><table><thead><tr><th>Caisse</th><th>Solde actuel</th><th>Description</th><th>État</th></tr></thead><tbody id="cashFundsRows"><tr><td colspan="4">Chargement…</td></tr></tbody></table></div>
+  <div class="finance-dashboard-group-title"><span>SOUS-CAISSES DE SUIVI</span><h3>Répartition des recettes</h3><p>Ces quatre sous-caisses sont des catégories de suivi. L'argent reste intégralement dans la caisse générale : leurs montants ne sont pas ajoutés une deuxième fois au solde.</p></div>
+  <div class="member-table-wrap"><table><thead><tr><th>Sous-caisse</th><th>Total encaissé (historique inclus)</th><th>Fonctionnement</th></tr></thead><tbody id="cashSubcashRows"><tr><td colspan="3">Chargement…</td></tr></tbody></table></div>
+  <div class="member-form">
+    <h3>Enregistrer une recette</h3>
+    <form id="cashIncomeForm">
+      <div class="form-row">
+        <label>Sous-caisse<select id="cashIncomeCategory" required>
+          <option value="Mensualités">Mensualités</option>
+          <option value="Tombes">Tombes</option>
+          <option value="Chasse">Chasse</option>
+          <option value="Autres recettes et divers">Autres recettes et divers</option>
+        </select></label>
+        <label>Montant reçu (FCFA)<input id="cashIncomeAmount" type="number" min="1" step="1" required></label>
+        <label>Date de réception<input id="cashIncomeDate" type="date" required></label>
+      </div>
+      <label>Motif / détail<input id="cashIncomeDescription" maxlength="250" placeholder="Préciser l'origine de la recette" required></label>
+      <button class="primary" type="submit">Enregistrer la recette</button>
+    </form>
+  </div>
+  <div id="cashOpeningPanel" class="member-form">
+    <h3>Définir le solde de départ de la caisse générale</h3>
+    <p>À faire une seule fois après avoir compté l'argent réellement disponible. Les anciennes cotisations restent dans l'historique et ne sont pas ajoutées automatiquement au solde.</p>
+    <form id="cashOpeningForm">
+      <div class="form-row">
+        <label>Caisse<select id="cashOpeningFund" required></select></label>
+        <label>Argent réellement disponible (FCFA)<input id="cashOpeningAmount" type="number" min="0" step="1" required></label>
+        <label>Date de départ<input id="cashOpeningDate" type="date" required></label>
+      </div>
+      <label>Note / référence du comptage<input id="cashOpeningNote" maxlength="250" placeholder="Comptage physique validé"></label>
+      <button class="primary" type="submit">Enregistrer le solde initial</button>
+      <p id="cashOpeningRecorded" role="status"></p>
+    </form>
+  </div>
+  <div class="finance-dashboard-group-title"><span>DÉPENSES</span><h3>Demander une dépense</h3><p>La responsable financière enregistre la demande. L'administrateur principal la valide. Le solde ne diminue qu'après confirmation du paiement réel.</p></div>
+  <div class="member-form">
+    <form id="cashExpenseForm">
+      <div class="form-row">
+        <label>Caisse concernée<select id="cashExpenseFund" required></select></label>
+        <label>Montant (FCFA)<input id="cashExpenseAmount" type="number" min="1" step="1" required></label>
+        <label>Catégorie<select id="cashExpenseCategory"><option value="activite">Activité</option><option value="transport">Transport</option><option value="achat">Achat / matériel</option><option value="assistance">Assistance</option><option value="fonctionnement">Fonctionnement</option><option value="divers">Divers</option></select></label>
+      </div>
+      <label>Motif détaillé<input id="cashExpenseDescription" maxlength="250" placeholder="Ex. Achat des fournitures pour la chasse" required></label>
+      <label>Bénéficiaire / fournisseur<input id="cashExpenseBeneficiary" maxlength="150" placeholder="Nom du bénéficiaire"></label>
+      <button class="primary" type="submit">Soumettre à validation</button>
+    </form>
+  </div>
+  <div class="member-table-wrap"><table><thead><tr><th>Date demande</th><th>Caisse</th><th>Motif</th><th>Montant</th><th>Bénéficiaire</th><th>État</th><th>Actions</th></tr></thead><tbody id="cashExpenseRows"><tr><td colspan="7">Aucune dépense.</td></tr></tbody></table></div>
+  <div class="finance-dashboard-group-title"><span>JOURNAL DE CAISSE</span><h3>Historique de toutes les entrées et sorties</h3><p>Les cotisations confirmées après activation sont ajoutées automatiquement. Les mouvements sont conservés pour consultation et contrôle.</p></div>
+  <div class="member-form"><label>Afficher les mouvements du mois<input id="cashMovementMonthFilter" type="month"></label><button type="button" class="secondary" id="cashMovementMonthReset">Voir tout l’historique</button></div>
+  <div class="member-table-wrap"><table><thead><tr><th>Date</th><th>Caisse</th><th>Opération</th><th>Montant</th><th>Catégorie</th><th>Détail</th></tr></thead><tbody id="cashMovementRows"><tr><td colspan="6">Chargement…</td></tr></tbody></table></div>
 </section>
 
 <section id="posters" class="section hidden">
