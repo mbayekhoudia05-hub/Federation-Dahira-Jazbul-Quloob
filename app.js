@@ -63,6 +63,27 @@ document.addEventListener('click',e=>{
 });
 
 function msg(id,t,ok=false){$(id).textContent=t;$(id).style.color=ok?'#08733a':'#a52d2d'}
+function normalizeMemberSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function memberSearchMatches(values,query){
+ const normalized=normalizeMemberSearch(query);if(!normalized)return true;
+ const fields=(Array.isArray(values)?values:[values]).map(normalizeMemberSearch).filter(Boolean);
+ return normalized.split(/\s+/).filter(Boolean).every(word=>fields.some(field=>field.split(/\s+/).some(part=>part.startsWith(word)||part.includes(word))));
+}
+function filterMemberDirectory(){
+ const query=$('memberDirectorySearch')?.value||'',rows=[...($('memberRows')?.querySelectorAll('tr')||[])];let visible=0;
+ rows.forEach(row=>{const match=memberSearchMatches(row.textContent,query);row.hidden=!match;if(match&&row.querySelector('[data-action="edit-member"]'))visible++;});
+ const count=$('memberDirectorySearchCount');if(count)count.textContent=query?visible+' résultat(s)':'';
+}
+function renderContributionMemberSearch(value){
+ const box=$('contributionMemberSearchResults');if(!box)return;const query=normalizeMemberSearch(value);if(!query){box.innerHTML='';return;}
+ const members=(window._djqContributionMembers||[]).filter(m=>memberSearchMatches([m.member_number,m.first_name,m.last_name,(m.first_name||'')+' '+(m.last_name||'')],query)).sort((a,b)=>String(a.last_name||'').localeCompare(String(b.last_name||''),'fr')).slice(0,15);
+ box.innerHTML=members.length?members.map(m=>'<button type="button" class="member-search-result" data-contribution-member-pick="'+esc(m.id)+'"><strong>'+esc(m.member_number||'')+'</strong><span>'+esc((m.first_name||'')+' '+(m.last_name||''))+'</span></button>').join(''):'<div class="member-search-empty">Aucun membre actif trouvé.</div>';
+}
+function contributionMonthDate(){const v=$('contributionMonth')?.value;return v?v+'-01':'';}
+function syncContributionDate(){const d=$('contributionPaymentDate')?.value||'';const m=$('contributionMonth');if(m)m.value=d?d.slice(0,7):'';}
+document.addEventListener('input',e=>{if(e.target?.id==='memberDirectorySearch')filterMemberDirectory();if(e.target?.id==='contributionMemberSearch')renderContributionMemberSearch(e.target.value);});
+document.addEventListener('click',e=>{const pick=e.target.closest('[data-contribution-member-pick]');if(!pick)return;const select=$('contributionMember');if(select)select.value=pick.dataset.contributionMemberPick;const search=$('contributionMemberSearch');if(search)search.value=pick.textContent.trim();const box=$('contributionMemberSearchResults');if(box)box.innerHTML='';});
+
 function esc(s){
   return String(s??'').replace(/[&<>"']/g,m=>({
     '&':'&amp;',
@@ -727,15 +748,14 @@ async function submitMemberReport(e){
     auth_user_id:currentUser.id
   });
 }
-async function loadContributionMembers(){
-  if(!sb||!isAdmin)return;
-  const r=await sb.from('members')
-    .select('id,member_number,first_name,last_name,status')
-    .order('first_name',{ascending:true});
-  if(r.error){msg('contributionMessage',r.error.message);return}
-  const active=(r.data||[]).filter(m=>m.status==='active');
-  $('contributionMember').innerHTML='<option value="">Sélectionner un membre</option>'+
-    active.map(m=>`<option value="${esc(m.id)}">${esc(m.member_number)} — ${esc(m.first_name)} ${esc(m.last_name)}</option>`).join('');
+async async function loadContributionMembers(){
+ if(!sb||!canManageFinance())return;
+ const r=await sb.from('members').select('id,member_number,first_name,last_name,status').eq('status','active').order('first_name',{ascending:true});
+ if(r.error){msg('contributionMessage',r.error.message);return;}
+ window._djqContributionMembers=r.data||[];
+ $('contributionMember').innerHTML='<option value="">Sélectionner un membre</option>'+window._djqContributionMembers.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_number)+' — '+esc(m.first_name)+' '+esc(m.last_name)+'</option>').join('');
+ if($('contributionMemberSearch'))$('contributionMemberSearch').value='';
+ if($('contributionMemberSearchResults'))$('contributionMemberSearchResults').innerHTML='';
 }
 
 async function loadContributions(){
@@ -743,7 +763,7 @@ async function loadContributions(){
   await loadContributionMembers();
 
   const r=await sb.from('contributions')
-    .select('id,member_id,amount,payment_month,payment_method,category,status,reference,note,paid_at,members(member_number,first_name,last_name)')
+    .select('id,member_id,amount,payment_month,payment_date,payment_method,category,status,reference,note,paid_at,members(member_number,first_name,last_name)')
     .order('paid_at',{ascending:false});
 
   if(r.error){
@@ -770,76 +790,21 @@ async function loadContributions(){
   renderContributionRows(rows);
 }
 function renderContributionRows(sourceRows){
-  const search=($('contributionSearch')?.value||'').toLowerCase().trim();
-  const month=$('contributionHistoryMonth')?.value||'';
-  const category=$('contributionHistoryCategory')?.value||'';
-  const status=$('contributionHistoryStatus')?.value||'';
-  const rows=(sourceRows||[]).filter(x=>{
-    const name=((x.members?.member_number||'')+' '+(x.members?.first_name||'')+' '+(x.members?.last_name||'')).toLowerCase();
-    return (!search||name.includes(search))
-      &&(!month||String(x.payment_month||'').startsWith(month))
-      &&(!category||x.category===category)
-      &&(!status||x.status===status);
-  });
-  $('contributionRows').innerHTML=rows.length
-    ? rows.map(x=>`<tr>
-        <td><strong>${esc(x.members?.member_number||'—')}</strong><br>${esc((x.members?.first_name||'')+' '+(x.members?.last_name||''))}</td>
-        <td>${esc(contributionMonthLabel(x.payment_month))}</td>
-        <td>${esc(contributionCategoryLabel(x.category))}</td>
-        <td><strong>${esc(formatMoney(x.amount))}</strong></td>
-        <td>${esc(contributionMethodLabel(x.payment_method))}</td>
-        <td>${esc(x.reference||'—')}</td>
-        <td>${esc(x.paid_at?new Date(x.paid_at).toLocaleDateString('fr-FR'):'—')}</td>
-        <td>
-          <button class="table-btn" data-action="print-receipt" data-id="${esc(x.id)}">🧾 Reçu</button>
-          <button class="table-btn danger-btn" data-action="delete-contribution" data-id="${esc(x.id)}">Supprimer</button>
-        </td>
-      </tr>`).join('')
-    : '<tr><td colspan="8">Aucune cotisation pour ces critères.</td></tr>';
+ const search=normalizeMemberSearch($('contributionSearch')?.value||''),month=$('contributionHistoryMonth')?.value||'',category=$('contributionHistoryCategory')?.value||'',status=$('contributionHistoryStatus')?.value||'';
+ const rows=(sourceRows||[]).filter(x=>memberSearchMatches([x.members?.member_number,x.members?.first_name,x.members?.last_name],search)&&(!month||String(x.payment_month||'').startsWith(month))&&(!category||x.category===category)&&(!status||x.status===status));
+ $('contributionRows').innerHTML=rows.length?rows.map(x=>'<tr><td><strong>'+esc(x.members?.member_number||'—')+'</strong><br>'+esc((x.members?.first_name||'')+' '+(x.members?.last_name||''))+'</td><td>'+esc(contributionMonthLabel(x.payment_month))+'</td><td>'+esc(contributionCategoryLabel(x.category))+'</td><td><strong>'+esc(formatMoney(x.amount))+'</strong></td><td>'+esc(contributionMethodLabel(x.payment_method))+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.payment_date?new Date(x.payment_date+'T00:00:00').toLocaleDateString('fr-FR'):(x.paid_at?new Date(x.paid_at).toLocaleDateString('fr-FR'):'—'))+'</td><td><button class="table-btn" data-action="edit-contribution" data-id="'+esc(x.id)+'">✏️ Modifier</button> <button class="table-btn" data-action="print-receipt" data-id="'+esc(x.id)+'">🧾 Reçu</button> <button class="table-btn danger-btn" data-action="delete-contribution" data-id="'+esc(x.id)+'">Supprimer</button></td></tr>').join(''):'<tr><td colspan="8">Aucune cotisation pour ces critères.</td></tr>';
 }
 
 async function addContribution(e){
-  e.preventDefault();
-  if(!isAdmin||!currentUser)return;
-
-  const memberId=$('contributionMember').value;
-  const paymentMonth=contributionMonthDate();
-  const amount=Number($('contributionAmount').value);
-  const method=$('contributionMethod').value;
-  const category=$('contributionCategory').value;
-  const reference=$('contributionReference').value.trim()||null;
-  const note=$('contributionNote').value.trim()||null;
-
-  if(!memberId||!paymentMonth||!amount||amount<=0){
-    msg('contributionMessage','Sélectionne le membre, le mois et un montant valide.');
-    return;
-  }
-
-  // Les paiements digitaux doivent rester en attente jusqu'à vérification.
-  const r=method==='especes'
-    ? await sb.from('contributions').insert({
-        member_id:memberId,amount,payment_month:paymentMonth,
-        payment_method:method,category,status:'paid',reference,note
-      })
-    : await sb.from('payment_transactions').insert({
-        member_id:memberId,amount,payment_month:paymentMonth,
-        payment_method:method,category,status:'pending',reference,note
-      });
-
-  if(r.error){
-    msg('contributionMessage','Erreur : '+r.error.message);
-    return;
-  }
-
-  msg('contributionMessage',method==='especes'
-    ?'Cotisation en espèces enregistrée.'
-    :'Paiement numérique enregistré en attente de vérification dans le module Paiements.',true);
-  const selectedMonth=$('contributionMonth').value;
-  e.target.reset();
-  $('contributionMonth').value=selectedMonth;
-  await loadContributions();
-  await loadPaymentTransactions();
-  await loadFinanceDashboard();
+ e.preventDefault();if(!canManageFinance()||!currentUser)return;
+ const memberId=$('contributionMember').value,paymentDate=$('contributionPaymentDate')?.value||'';syncContributionDate();
+ const paymentMonth=contributionMonthDate(),amount=Number($('contributionAmount').value),method=$('contributionMethod').value,category=$('contributionCategory').value,reference=$('contributionReference').value.trim()||null,note=$('contributionNote').value.trim()||null;
+ if(!memberId||!paymentDate||!paymentMonth||!amount||amount<=0){msg('contributionMessage','Sélectionne le membre, la date du versement et un montant valide.');return;}
+ const r=method==='especes'?await sb.from('contributions').insert({member_id:memberId,amount,payment_month:paymentMonth,payment_date:paymentDate,payment_method:method,category,status:'paid',reference,note}):await sb.from('payment_transactions').insert({member_id:memberId,amount,payment_month:paymentMonth,payment_date:paymentDate,payment_method:method,category,status:'pending',reference,note});
+ if(r.error){msg('contributionMessage','Erreur : '+r.error.message);return;}
+ msg('contributionMessage',method==='especes'?'Cotisation en espèces enregistrée.':'Paiement numérique enregistré en attente de vérification.',true);
+ e.target.reset();if($('contributionPaymentDate'))$('contributionPaymentDate').value=new Date().toISOString().slice(0,10);syncContributionDate();
+ await Promise.all([loadContributions(),loadPaymentTransactions(),loadFinanceDashboard()]);
 }
 
 async function deleteContribution(id){
