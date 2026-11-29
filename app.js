@@ -1,24 +1,22 @@
-let sb=null,currentUser=null,currentMemberRecord=null,isAdmin=false,signupMode=false;
+let sb=null,currentUser=null,currentMemberRecord=null,isAdmin=false,isFinance=false,signupMode=false;
+function canManageFinance(){return isAdmin||isFinance;}
 const $=id=>document.getElementById(id), show=id=>$(id).classList.remove('hidden'), hide=id=>$(id).classList.add('hidden');
 function openAuth(){show('authModal')} function closeAuth(){hide('authModal')}
 
 function setAdminUI(){
-  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters'];
-  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','postersNav'];
-  sections.forEach(hide);
-  navs.forEach(hide);
-  if(isAdmin){
-    navs.forEach(show);
-    show('adminDashboard');
-    updateAdminDashboard();
-  }
+  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters'];
+  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav','postersNav'];
+  sections.forEach(hide); navs.forEach(hide);
+  if(isAdmin){navs.forEach(show);show('adminDashboard');updateAdminDashboard();}
+  else if(isFinance){['contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav'].forEach(show);}
 }
 function showAdminSection(id){
-  if(!isAdmin)return;
-  const allowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters'];
+  if(!isAdmin&&!isFinance)return;
+  const adminAllowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters'];
+  const financeAllowed=['contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement'];
+  const allowed=isAdmin?adminAllowed:financeAllowed;
   if(!allowed.includes(id))return;
-  allowed.forEach(hide);
-  show(id);
+  adminAllowed.forEach(hide);show(id);
   const link=document.querySelector('[data-admin-target="'+id+'"]');
   document.querySelectorAll('.app-sidebar nav a').forEach(a=>a.classList.remove('active'));
   if(link)link.classList.add('active');
@@ -26,6 +24,11 @@ function showAdminSection(id){
   if(id==='members')void loadMembers();
   if(id==='commissions')void loadCommissions();
   if(id==='membershipRequests')void loadMembershipRequests();
+  if(id==='contributions')void loadContributions();
+  if(id==='paymentTransactions')void initPaymentTransactions();
+  if(id==='unpaidMembers')void loadUnpaidTracker();
+  if(id==='financeDashboard')void loadFinanceDashboard();
+  if(id==='cashManagement')void loadCashManagement();
 }
 async function updatePendingMembershipCount(){
   if(!sb||!isAdmin)return;
@@ -433,6 +436,7 @@ async function setUser(u){
   if(!u){
     currentMemberRecord=null;
     isAdmin=false;
+    isFinance=false;
     setAdminUI();
     hide('logoutBtn');
     show('loginBtn');
@@ -450,6 +454,7 @@ async function setUser(u){
     .maybeSingle();
 
   isAdmin=r.data?.role==='admin';
+  isFinance=r.data?.role==='finance';
   setAdminUI();
 
   await sb.rpc('link_my_member_account');
@@ -475,7 +480,7 @@ async function setUser(u){
     mr.data.commissions=commissionResult.data||null;
   }
 
-  if(mr.data && mr.data.status!=='active' && !isAdmin){
+  if(mr.data && mr.data.status!=='active' && !isAdmin && !isFinance){
     alert("Ton accès à l’espace membre a été suspendu par l’administration. Contacte le responsable du Daara.");
     await sb.auth.signOut();
     hide('memberDashboard');
@@ -484,11 +489,11 @@ async function setUser(u){
     show('membershipFormSection');
     return;
   }
-  if(mr.data && mr.data.status==='active' && !isAdmin){
+  if(mr.data && mr.data.status==='active' && !isAdmin && !isFinance){
     currentMemberRecord=mr.data;
     hide('membershipFormSection');
     await loadConnectedMemberDashboard(mr.data);
-  }else if(isAdmin){
+  }else if(isAdmin||isFinance){
     currentMemberRecord=mr.data?.status==='active'?mr.data:null;
     hide('memberDashboard');
     hide('membershipFormSection');
@@ -734,7 +739,7 @@ async function loadContributionMembers(){
 }
 
 async function loadContributions(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
   await loadContributionMembers();
 
   const r=await sb.from('contributions')
@@ -872,7 +877,7 @@ document.addEventListener('click', function(e) {
 
 
 async function loadFinanceDashboard(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
 
   const r=await sb.from('contributions')
     .select('id,member_id,amount,payment_month,payment_method,category,status,reference,note,paid_at,members(member_number,first_name,last_name)')
@@ -1380,7 +1385,7 @@ function currentYM(){
 }
 
 async function loadUnpaidTracker(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
   const month=$("unpaidMonth")?.value||currentYM();
   if($("unpaidMonth") && !$("unpaidMonth").value) $("unpaidMonth").value=month;
 
@@ -1425,7 +1430,7 @@ function prefillContribution(member,month){
 
 
 async function initPaymentTransactions(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
   const d=new Date();
   if($("paymentMonth")) $("paymentMonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 
