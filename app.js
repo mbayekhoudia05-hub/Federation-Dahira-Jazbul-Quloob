@@ -1176,11 +1176,28 @@ async function showMyMemberCard(){
  showMemberCard({...member,commissions:commission});
 }
 function formatMemberCardDate(value){if(!value)return '—';const s=String(value).slice(0,10);const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[1]} | ${m[2]} | ${m[3]}`:s;}
+function createMemberCardQrDataUrl(member){
+ if(!member?.member_number||typeof QRCode==='undefined')return '';
+ const accessUrl=location.origin+location.pathname+'?member='+encodeURIComponent(member.member_number);
+ const holder=document.createElement('div');
+ const qr=new QRCode(holder,{text:accessUrl,width:512,height:512,colorDark:'#075c2d',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+ const canvas=holder.querySelector('canvas');
+ if(!canvas)return holder.querySelector('img')?.src||'';
+ const modules=qr?._oQRCode?.getModuleCount?.()||41;
+ const quiet=Math.ceil(canvas.width*4/modules);
+ const padded=document.createElement('canvas');
+ padded.width=canvas.width+quiet*2;padded.height=canvas.height+quiet*2;
+ const context=padded.getContext('2d');
+ if(!context)return canvas.toDataURL('image/png');
+ context.fillStyle='#ffffff';context.fillRect(0,0,padded.width,padded.height);
+ context.imageSmoothingEnabled=false;context.drawImage(canvas,quiet,quiet);
+ return padded.toDataURL('image/png');
+}
 function showMemberCard(m){
  currentCardMember={...m};
  const commission=m.commissions?.name||'Aucune commission';
  const role=m.commissions?.responsible_member_id===m.id?'Président':(m.commissions?.successor_member_id===m.id?'Vice-président':(m.commission_id?'Membre de la commission':'—'));
- show('memberCard');$('cardIntro').textContent='Carte de '+m.first_name+' '+m.last_name;$('cardName').textContent=(m.first_name+' '+m.last_name).trim();$('cardNumber').textContent=m.member_number;$('cardPhone').textContent=m.phone||'Non renseigné';$('cardCommission').textContent=commission;$('cardCommissionRole').textContent=role;$('cardCommissionDescription').textContent=m.commissions?.description||'—';$('cardDate').textContent=formatMemberCardDate(m.membership_date);$('cardStatus').textContent=m.status==='active'?'Actif':'Inactif';$('cardPhoto').src=m.photo_url||'';$('cardPhoto').style.display=m.photo_url?'block':'none';$('qrcode').innerHTML='';const url=location.origin+location.pathname+'?member='+encodeURIComponent(m.member_number);new QRCode($('qrcode'),{text:url,width:104,height:104,colorDark:'#075c2d',colorLight:'#ffffff'});document.getElementById('memberCard').scrollIntoView({behavior:'smooth'});
+ show('memberCard');$('cardIntro').textContent='Carte de '+m.first_name+' '+m.last_name;$('cardName').textContent=(m.first_name+' '+m.last_name).trim();$('cardNumber').textContent=m.member_number;$('cardPhone').textContent=m.phone||'Non renseigné';$('cardCommission').textContent=commission;$('cardCommissionRole').textContent=role;$('cardCommissionDescription').textContent=m.commissions?.description||'—';$('cardDate').textContent=formatMemberCardDate(m.membership_date);$('cardStatus').textContent=m.status==='active'?'Actif':'Inactif';$('cardPhoto').src=m.photo_url||'';$('cardPhoto').style.display=m.photo_url?'block':'none';$('qrcode').innerHTML='';const qrData=createMemberCardQrDataUrl(m);if(qrData){const qrImage=document.createElement('img');qrImage.src=qrData;qrImage.alt='QR code de vérification du membre '+m.member_number;qrImage.style.cssText='display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated';$('qrcode').appendChild(qrImage);}else{$('qrcode').textContent='QR indisponible';}document.getElementById('memberCard').scrollIntoView({behavior:'smooth'});
 }
 async function handlePublicMember(){
   const n=new URLSearchParams(location.search).get('member');
@@ -1235,17 +1252,14 @@ function memberCardPrintMarkup(m){
  const values=[m.member_number,m.phone||'Non renseigné',commission,role,m.commissions?.description||'—',formatMemberCardDate(m.membership_date),m.status==='active'?'ACTIF':'INACTIF'];
  card.querySelectorAll('.card-info p span').forEach((node,i)=>{if(values[i]!==undefined)node.textContent=values[i];});
  const qr=card.querySelector('.qrcode');
- qr.innerHTML='';
- new QRCode(qr,{text:location.origin+location.pathname+'?member='+encodeURIComponent(m.member_number),width:104,height:104,colorDark:'#075c2d',colorLight:'#ffffff'});
- const qrCanvas=qr.querySelector('canvas');
- const qrGeneratedImage=qr.querySelector('img');
- const qrSource=qrCanvas?qrCanvas.toDataURL('image/png'):(qrGeneratedImage?.src||'');
+ const qrSource=createMemberCardQrDataUrl(m);
  if(qrSource){
   const qrImage=document.createElement('img');
   qrImage.src=qrSource;
   qrImage.alt='QR code du membre '+(m.member_number||'');
-  qrImage.width=104;
-  qrImage.height=104;
+  qrImage.width=512;
+  qrImage.height=512;
+  qrImage.style.cssText='display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated';
   qr.innerHTML='';
   qr.appendChild(qrImage);
  }else{
