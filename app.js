@@ -861,7 +861,7 @@ document.addEventListener('click', function(e) {
   e.preventDefault();
 
   if(link.dataset.adminTarget){
-    if(!isAdmin&&!isFinance){alert("Cette section est réservée à l'administration.");return;}
+    if(!isAdmin&&!isFinance&&!isContentManager){alert("Cette section est réservée à l'administration.");return;}
     showAdminSection(id);
   }
 
