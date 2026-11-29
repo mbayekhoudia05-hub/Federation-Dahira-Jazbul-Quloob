@@ -2,8 +2,8 @@ const CACHE_NAME = "federation-djq-pwa-v1";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./style.css?v=20261129-pwa-v1",
-  "./app.js?v=20261129-pwa-v1",
+  "./style.css?v=20261129-charter-header-fix-v1",
+  "./app.js?v=20261129-charter-header-fix-v1",
   "./federation-modules.js?v=20261129-v2",
   "./pwa.js?v=20261129-pwa-v1",
   "./manifest.json",
