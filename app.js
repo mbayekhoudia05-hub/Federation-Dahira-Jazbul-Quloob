@@ -1935,9 +1935,9 @@ document.addEventListener('click', async function(e) {
   if (!button) return;
   const id = button.dataset.id;
   if (!id) return;
-  if (!isAdmin) {
-    alert("Action réservée à l'administrateur.");
-    return;
+  const financeActions=new Set(['print-receipt','delete-contribution','edit-contribution','edit-payment','confirm-payment','cancel-payment']);
+  if(!isAdmin && !(isFinance && financeActions.has(button.dataset.action))){
+    alert("Action réservée à l'administration ou à la gestion financière.");return;
   }
   switch (button.dataset.action) {
     case 'edit-content': startEditContent(id); break;
