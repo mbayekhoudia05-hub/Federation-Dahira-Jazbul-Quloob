@@ -1,24 +1,25 @@
-let sb=null,currentUser=null,currentMemberRecord=null,isAdmin=false,signupMode=false;
+let sb=null,currentUser=null,currentMemberRecord=null,isAdmin=false,isFinance=false,isContentManager=false,signupMode=false;
+function canManageFinance(){return isAdmin||isFinance;}
+function canManageContent(){return isAdmin||isContentManager;}
+let galleryPreviewUrls=[];
 const $=id=>document.getElementById(id), show=id=>$(id).classList.remove('hidden'), hide=id=>$(id).classList.add('hidden');
 function openAuth(){show('authModal')} function closeAuth(){hide('authModal')}
 
 function setAdminUI(){
-  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters'];
-  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','postersNav'];
-  sections.forEach(hide);
-  navs.forEach(hide);
-  if(isAdmin){
-    navs.forEach(show);
-    show('adminDashboard');
-    updateAdminDashboard();
-  }
+  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications','personalProject'];
+  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav','postersNav','eventsNav','galleryNav','notificationsNav','personalProjectNav'];
+  sections.forEach(hide);navs.forEach(hide);
+  if(isAdmin){navs.forEach(show);show('adminDashboard');updateAdminDashboard();}
+  else if(isFinance){['contributionsNav','paymentsNav','unpaidNav','financeNav','cashNav'].forEach(show);}
+  else if(isContentManager){show('galleryNav');}
 }
 function showAdminSection(id){
-  if(!isAdmin)return;
-  const allowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters'];
-  if(!allowed.includes(id))return;
-  allowed.forEach(hide);
-  show(id);
+  const financeAllowed=['contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement'];
+  const contentAllowed=['adminGallery'];
+  const adminAllowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications','personalProject'];
+  if(!isAdmin&&!((isFinance&&financeAllowed.includes(id))||(isContentManager&&contentAllowed.includes(id))))return;
+  if(isAdmin&&!adminAllowed.includes(id))return;
+  ['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','cashManagement','posters','adminEvents','adminGallery','adminNotifications'].forEach(hide);show(id);
   const link=document.querySelector('[data-admin-target="'+id+'"]');
   document.querySelectorAll('.app-sidebar nav a').forEach(a=>a.classList.remove('active'));
   if(link)link.classList.add('active');
@@ -26,6 +27,15 @@ function showAdminSection(id){
   if(id==='members')void loadMembers();
   if(id==='commissions')void loadCommissions();
   if(id==='membershipRequests')void loadMembershipRequests();
+  if(id==='contributions')void loadContributions();
+  if(id==='paymentTransactions')void initPaymentTransactions();
+  if(id==='unpaidMembers')void loadUnpaidTracker();
+  if(id==='financeDashboard')void loadFinanceDashboard();
+  if(id==='cashManagement')void loadCashManagement();
+  if(id==='adminEvents')void loadAdminEvents();
+  if(id==='adminGallery')void loadAdminGallery();
+  if(id==='adminNotifications')void loadAdminNotifications();
+  if(id==='personalProject')void window.loadPersonalProject?.();
 }
 async function updatePendingMembershipCount(){
   if(!sb||!isAdmin)return;
@@ -60,6 +70,27 @@ document.addEventListener('click',e=>{
 });
 
 function msg(id,t,ok=false){$(id).textContent=t;$(id).style.color=ok?'#08733a':'#a52d2d'}
+function normalizeMemberSearch(value){return String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function memberSearchMatches(values,query){
+ const normalized=normalizeMemberSearch(query);if(!normalized)return true;
+ const fields=(Array.isArray(values)?values:[values]).map(normalizeMemberSearch).filter(Boolean);
+ return normalized.split(/\s+/).filter(Boolean).every(word=>fields.some(field=>field.split(/\s+/).some(part=>part.startsWith(word)||part.includes(word))));
+}
+function filterMemberDirectory(){
+ const query=$('memberDirectorySearch')?.value||'',rows=[...($('memberRows')?.querySelectorAll('tr')||[])];let visible=0;
+ rows.forEach(row=>{const match=memberSearchMatches(row.textContent,query);row.hidden=!match;if(match&&row.querySelector('[data-action="edit-member"]'))visible++;});
+ const count=$('memberDirectorySearchCount');if(count)count.textContent=query?visible+' résultat(s)':'';
+}
+function renderContributionMemberSearch(value){
+ const box=$('contributionMemberSearchResults');if(!box)return;const query=normalizeMemberSearch(value);if(!query){box.innerHTML='';return;}
+ const members=(window._djqContributionMembers||[]).filter(m=>memberSearchMatches([m.member_number,m.first_name,m.last_name,(m.first_name||'')+' '+(m.last_name||'')],query)).sort((a,b)=>String(a.last_name||'').localeCompare(String(b.last_name||''),'fr')).slice(0,15);
+ box.innerHTML=members.length?members.map(m=>'<button type="button" class="member-search-result" data-contribution-member-pick="'+esc(m.id)+'"><strong>'+esc(m.member_number||'')+'</strong><span>'+esc((m.first_name||'')+' '+(m.last_name||''))+'</span></button>').join(''):'<div class="member-search-empty">Aucun membre actif trouvé.</div>';
+}
+function contributionMonthDate(){const v=$('contributionMonth')?.value;return v?v+'-01':'';}
+function syncContributionDate(){const d=$('contributionPaymentDate')?.value||'';const m=$('contributionMonth');if(m)m.value=d?d.slice(0,7):'';}
+document.addEventListener('input',e=>{if(e.target?.id==='memberDirectorySearch')filterMemberDirectory();if(e.target?.id==='contributionMemberSearch')renderContributionMemberSearch(e.target.value);});
+document.addEventListener('click',e=>{const pick=e.target.closest('[data-contribution-member-pick]');if(!pick)return;const select=$('contributionMember');if(select)select.value=pick.dataset.contributionMemberPick;const search=$('contributionMemberSearch');if(search)search.value=pick.textContent.trim();const box=$('contributionMemberSearchResults');if(box)box.innerHTML='';});
+
 function esc(s){
   return String(s??'').replace(/[&<>"']/g,m=>({
     '&':'&amp;',
@@ -399,11 +430,8 @@ async function init(){
    ['contributionSearch','contributionHistoryMonth','contributionHistoryCategory','contributionHistoryStatus'].forEach(id=>{if($(id))$(id).value='';});
    renderContributionRows(window.__contributionRows||[]);
  });
- const contributionMonthInput=$('contributionMonth');
-if(contributionMonthInput){
-  const d=new Date();
-  contributionMonthInput.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-}
+ const contributionDateInput=$('contributionPaymentDate');
+ if(contributionDateInput){contributionDateInput.value=new Date().toISOString().slice(0,10);syncContributionDate();contributionDateInput.addEventListener('change',syncContributionDate);}
  
 if($("unpaidMonth")){
   $("unpaidMonth").value=currentYM();
@@ -420,7 +448,11 @@ if($('financeMonthFilter')){
    $('financeExportBtn').onclick=exportFinanceCSV;
  }
  if(c.SUPABASE_PUBLISHABLE_KEY.startsWith('COLLER_')){loadDemo();return}
- sb=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_PUBLISHABLE_KEY);void loadPublicCommissions();$('requestCommission')?.addEventListener('focus',()=>void loadPublicCommissions());$('authForm').onsubmit=auth;$('contentForm').onsubmit=publish;$('cancelContentEditBtn').onclick=resetContentForm;$('memberForm').onsubmit=addMember;$('commissionForm').onsubmit=saveCommission;const requestForm = $('membershipRequestForm');
+ sb=window.supabase.createClient(c.SUPABASE_URL,c.SUPABASE_PUBLISHABLE_KEY);void loadPublicCommissions();void loadPublicEvents();void loadPublicGallery();
+ $('adminEventForm')?.addEventListener('submit',createAdminEvent);
+ $('adminGalleryForm')?.addEventListener('submit',createAdminGalleryItem);
+ $('adminNotificationForm')?.addEventListener('submit',createAdminNotification);
+ $('galleryImageFile')?.addEventListener('change',()=>{const input=$('galleryImageFile'),preview=$('galleryMediaPreview');galleryPreviewUrls.forEach(url=>URL.revokeObjectURL(url));galleryPreviewUrls=[];if(!preview)return;preview.innerHTML='';const files=Array.from(input.files||[]);if(!files.length){preview.classList.add('hidden');return;}const invalid=files.find(file=>{const kind=getGalleryMediaKind(file);return !kind||file.size>(kind==='video'?50:8)*1024*1024;});if(invalid){msg('galleryMessage','Fichier non accepté ou trop volumineux : photos 8 Mo maximum, vidéos 50 Mo maximum.');input.value='';preview.classList.add('hidden');return;}files.forEach(file=>{const url=URL.createObjectURL(file);galleryPreviewUrls.push(url);const item=document.createElement('div');item.className='gallery-preview-item';const media=document.createElement(getGalleryMediaKind(file)==='video'?'video':'img');media.src=url;if(media.tagName==='VIDEO'){media.controls=true;media.muted=true;media.playsInline=true;}else media.alt=file.name;const caption=document.createElement('small');caption.textContent=file.name;item.append(media,caption);preview.append(item);});preview.classList.remove('hidden');msg('galleryMessage',files.length+' média(s) sélectionné(s).',true);});$('requestCommission')?.addEventListener('focus',()=>void loadPublicCommissions());$('authForm').onsubmit=auth;$('contentForm').onsubmit=publish;$('cancelContentEditBtn').onclick=resetContentForm;$('memberForm').onsubmit=addMember;$('commissionForm').onsubmit=saveCommission;const requestForm = $('membershipRequestForm');
 if (requestForm) requestForm.onsubmit = submitMembershipRequest;
   if($('memberReportForm')){
   $('memberReportForm').onsubmit=submitMemberReport;
@@ -433,6 +465,8 @@ async function setUser(u){
   if(!u){
     currentMemberRecord=null;
     isAdmin=false;
+    isFinance=false;
+    isContentManager=false;
     setAdminUI();
     hide('logoutBtn');
     show('loginBtn');
@@ -450,6 +484,8 @@ async function setUser(u){
     .maybeSingle();
 
   isAdmin=r.data?.role==='admin';
+  isFinance=r.data?.role==='finance';
+  isContentManager=r.data?.role==='content_manager';
   setAdminUI();
 
   await sb.rpc('link_my_member_account');
@@ -475,7 +511,7 @@ async function setUser(u){
     mr.data.commissions=commissionResult.data||null;
   }
 
-  if(mr.data && mr.data.status!=='active' && !isAdmin){
+  if(mr.data && mr.data.status!=='active' && !isAdmin && !isFinance && !isContentManager){
     alert("Ton accès à l’espace membre a été suspendu par l’administration. Contacte le responsable du Daara.");
     await sb.auth.signOut();
     hide('memberDashboard');
@@ -484,11 +520,11 @@ async function setUser(u){
     show('membershipFormSection');
     return;
   }
-  if(mr.data && mr.data.status==='active' && !isAdmin){
+  if(mr.data && mr.data.status==='active' && !isAdmin && !isFinance){
     currentMemberRecord=mr.data;
     hide('membershipFormSection');
     await loadConnectedMemberDashboard(mr.data);
-  }else if(isAdmin){
+  }else if(isAdmin||isFinance||isContentManager){
     currentMemberRecord=mr.data?.status==='active'?mr.data:null;
     hide('memberDashboard');
     hide('membershipFormSection');
@@ -498,6 +534,7 @@ async function setUser(u){
     show('membershipFormSection');
   }
 
+  if(isAdmin||isContentManager){await initPortalAdminModules();}
   if(isAdmin){
     await loadMembers();
     await loadCommissions();
@@ -512,6 +549,7 @@ async function setUser(u){
 }
 async function loadConnectedMemberDashboard(member){
   show('memberDashboard');
+  void loadMemberNotifications();
 
   $('memberWelcome').textContent=member.first_name||'Membre';
   $('myMemberNumber').textContent=member.member_number||'—';
@@ -723,22 +761,21 @@ async function submitMemberReport(e){
   });
 }
 async function loadContributionMembers(){
-  if(!sb||!isAdmin)return;
-  const r=await sb.from('members')
-    .select('id,member_number,first_name,last_name,status')
-    .order('first_name',{ascending:true});
-  if(r.error){msg('contributionMessage',r.error.message);return}
-  const active=(r.data||[]).filter(m=>m.status==='active');
-  $('contributionMember').innerHTML='<option value="">Sélectionner un membre</option>'+
-    active.map(m=>`<option value="${esc(m.id)}">${esc(m.member_number)} — ${esc(m.first_name)} ${esc(m.last_name)}</option>`).join('');
+ if(!sb||!canManageFinance())return;
+ const r=await sb.from('members').select('id,member_number,first_name,last_name,status').eq('status','active').order('first_name',{ascending:true});
+ if(r.error){msg('contributionMessage',r.error.message);return;}
+ window._djqContributionMembers=r.data||[];
+ $('contributionMember').innerHTML='<option value="">Sélectionner un membre</option>'+window._djqContributionMembers.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_number)+' — '+esc(m.first_name)+' '+esc(m.last_name)+'</option>').join('');
+ if($('contributionMemberSearch'))$('contributionMemberSearch').value='';
+ if($('contributionMemberSearchResults'))$('contributionMemberSearchResults').innerHTML='';
 }
 
 async function loadContributions(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
   await loadContributionMembers();
 
   const r=await sb.from('contributions')
-    .select('id,member_id,amount,payment_month,payment_method,category,status,reference,note,paid_at,members(member_number,first_name,last_name)')
+    .select('id,member_id,amount,payment_month,payment_date,payment_method,category,status,reference,note,paid_at,members(member_number,first_name,last_name)')
     .order('paid_at',{ascending:false});
 
   if(r.error){
@@ -765,80 +802,46 @@ async function loadContributions(){
   renderContributionRows(rows);
 }
 function renderContributionRows(sourceRows){
-  const search=($('contributionSearch')?.value||'').toLowerCase().trim();
-  const month=$('contributionHistoryMonth')?.value||'';
-  const category=$('contributionHistoryCategory')?.value||'';
-  const status=$('contributionHistoryStatus')?.value||'';
-  const rows=(sourceRows||[]).filter(x=>{
-    const name=((x.members?.member_number||'')+' '+(x.members?.first_name||'')+' '+(x.members?.last_name||'')).toLowerCase();
-    return (!search||name.includes(search))
-      &&(!month||String(x.payment_month||'').startsWith(month))
-      &&(!category||x.category===category)
-      &&(!status||x.status===status);
-  });
-  $('contributionRows').innerHTML=rows.length
-    ? rows.map(x=>`<tr>
-        <td><strong>${esc(x.members?.member_number||'—')}</strong><br>${esc((x.members?.first_name||'')+' '+(x.members?.last_name||''))}</td>
-        <td>${esc(contributionMonthLabel(x.payment_month))}</td>
-        <td>${esc(contributionCategoryLabel(x.category))}</td>
-        <td><strong>${esc(formatMoney(x.amount))}</strong></td>
-        <td>${esc(contributionMethodLabel(x.payment_method))}</td>
-        <td>${esc(x.reference||'—')}</td>
-        <td>${esc(x.paid_at?new Date(x.paid_at).toLocaleDateString('fr-FR'):'—')}</td>
-        <td>
-          <button class="table-btn" data-action="print-receipt" data-id="${esc(x.id)}">🧾 Reçu</button>
-          <button class="table-btn danger-btn" data-action="delete-contribution" data-id="${esc(x.id)}">Supprimer</button>
-        </td>
-      </tr>`).join('')
-    : '<tr><td colspan="8">Aucune cotisation pour ces critères.</td></tr>';
+ const search=normalizeMemberSearch($('contributionSearch')?.value||''),month=$('contributionHistoryMonth')?.value||'',category=$('contributionHistoryCategory')?.value||'',status=$('contributionHistoryStatus')?.value||'';
+ const rows=(sourceRows||[]).filter(x=>memberSearchMatches([x.members?.member_number,x.members?.first_name,x.members?.last_name],search)&&(!month||String(x.payment_month||'').startsWith(month))&&(!category||x.category===category)&&(!status||x.status===status));
+ $('contributionRows').innerHTML=rows.length?rows.map(x=>'<tr><td><strong>'+esc(x.members?.member_number||'—')+'</strong><br>'+esc((x.members?.first_name||'')+' '+(x.members?.last_name||''))+'</td><td>'+esc(contributionMonthLabel(x.payment_month))+'</td><td>'+esc(contributionCategoryLabel(x.category))+'</td><td><strong>'+esc(formatMoney(x.amount))+'</strong></td><td>'+esc(contributionMethodLabel(x.payment_method))+'</td><td>'+esc(x.reference||'—')+'</td><td>'+esc(x.payment_date?new Date(x.payment_date+'T00:00:00').toLocaleDateString('fr-FR'):(x.paid_at?new Date(x.paid_at).toLocaleDateString('fr-FR'):'—'))+'</td><td><button class="table-btn" data-action="edit-contribution" data-id="'+esc(x.id)+'">✏️ Modifier</button> <button class="table-btn" data-action="print-receipt" data-id="'+esc(x.id)+'">🧾 Reçu</button> <button class="table-btn danger-btn" data-action="delete-contribution" data-id="'+esc(x.id)+'">Supprimer</button></td></tr>').join(''):'<tr><td colspan="8">Aucune cotisation pour ces critères.</td></tr>';
 }
 
 async function addContribution(e){
-  e.preventDefault();
-  if(!isAdmin||!currentUser)return;
+ e.preventDefault();if(!canManageFinance()||!currentUser)return;
+ const memberId=$('contributionMember').value,paymentDate=$('contributionPaymentDate')?.value||'';syncContributionDate();
+ const paymentMonth=contributionMonthDate(),amount=Number($('contributionAmount').value),method=$('contributionMethod').value,category=$('contributionCategory').value,reference=$('contributionReference').value.trim()||null,note=$('contributionNote').value.trim()||null;
+ if(!memberId||!paymentDate||!paymentMonth||!amount||amount<=0){msg('contributionMessage','Sélectionne le membre, la date du versement et un montant valide.');return;}
+ const r=method==='especes'?await sb.from('contributions').insert({member_id:memberId,amount,payment_month:paymentMonth,payment_date:paymentDate,payment_method:method,category,status:'paid',reference,note}):await sb.from('payment_transactions').insert({member_id:memberId,amount,payment_month:paymentMonth,payment_date:paymentDate,payment_method:method,category,status:'pending',reference,note});
+ if(r.error){msg('contributionMessage','Erreur : '+r.error.message);return;}
+ msg('contributionMessage',method==='especes'?'Cotisation en espèces enregistrée.':'Paiement numérique enregistré en attente de vérification.',true);
+ e.target.reset();if($('contributionPaymentDate'))$('contributionPaymentDate').value=new Date().toISOString().slice(0,10);syncContributionDate();
+ await Promise.all([loadContributions(),loadPaymentTransactions(),loadFinanceDashboard()]);
+}
 
-  const memberId=$('contributionMember').value;
-  const paymentMonth=contributionMonthDate();
-  const amount=Number($('contributionAmount').value);
-  const method=$('contributionMethod').value;
-  const category=$('contributionCategory').value;
-  const reference=$('contributionReference').value.trim()||null;
-  const note=$('contributionNote').value.trim()||null;
-
-  if(!memberId||!paymentMonth||!amount||amount<=0){
-    msg('contributionMessage','Sélectionne le membre, le mois et un montant valide.');
-    return;
-  }
-
-  // Les paiements digitaux doivent rester en attente jusqu'à vérification.
-  const r=method==='especes'
-    ? await sb.from('contributions').insert({
-        member_id:memberId,amount,payment_month:paymentMonth,
-        payment_method:method,category,status:'paid',reference,note
-      })
-    : await sb.from('payment_transactions').insert({
-        member_id:memberId,amount,payment_month:paymentMonth,
-        payment_method:method,category,status:'pending',reference,note
-      });
-
-  if(r.error){
-    msg('contributionMessage','Erreur : '+r.error.message);
-    return;
-  }
-
-  msg('contributionMessage',method==='especes'
-    ?'Cotisation en espèces enregistrée.'
-    :'Paiement numérique enregistré en attente de vérification dans le module Paiements.',true);
-  const selectedMonth=$('contributionMonth').value;
-  e.target.reset();
-  $('contributionMonth').value=selectedMonth;
-  await loadContributions();
-  await loadPaymentTransactions();
-  await loadFinanceDashboard();
+async function editContributionRecord(id){
+ const r=await sb.from('contributions').select('id,amount,payment_date,payment_month,category,payment_method,reference,note').eq('id',id).maybeSingle();
+ if(r.error||!r.data){alert('Cotisation introuvable.');return;}
+ const amount=prompt('Nouveau montant (FCFA) :',String(r.data.amount));if(amount===null)return;
+ const date=prompt('Nouvelle date (AAAA-MM-JJ) :',r.data.payment_date||r.data.payment_month||new Date().toISOString().slice(0,10));if(date===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number(amount)<=0){alert('Montant ou date invalide.');return;}
+ const result=await sb.rpc('update_payment_record',{p_record_type:'contribution',p_record_id:id,p_amount:Number(amount),p_payment_month:date.slice(0,7)+'-01',p_payment_date:date,p_payment_method:r.data.payment_method,p_category:r.data.category,p_reference:r.data.reference,p_note:r.data.note});
+ if(result.error){alert('Modification impossible : '+result.error.message);return;}
+ alert('Cotisation modifiée.');await Promise.all([loadContributions(),loadFinanceDashboard(),loadUnpaidTracker()]);
+}
+async function editPaymentRecord(id){
+ const r=await sb.from('payment_transactions').select('id,amount,payment_date,payment_month,category,payment_method,reference,note').eq('id',id).maybeSingle();
+ if(r.error||!r.data){alert('Transaction introuvable.');return;}
+ const amount=prompt('Nouveau montant (FCFA) :',String(r.data.amount));if(amount===null)return;
+ const date=prompt('Nouvelle date (AAAA-MM-JJ) :',r.data.payment_date||r.data.payment_month||new Date().toISOString().slice(0,10));if(date===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number(amount)<=0){alert('Montant ou date invalide.');return;}
+ const result=await sb.rpc('update_payment_record',{p_record_type:'transaction',p_record_id:id,p_amount:Number(amount),p_payment_month:date.slice(0,7)+'-01',p_payment_date:date,p_payment_method:r.data.payment_method,p_category:r.data.category,p_reference:r.data.reference,p_note:r.data.note});
+ if(result.error){alert('Modification impossible : '+result.error.message);return;}
+ alert('Transaction modifiée.');await Promise.all([loadContributions(),loadPaymentTransactions(),loadFinanceDashboard(),loadUnpaidTracker()]);
 }
 
 async function deleteContribution(id){
-  if(!isAdmin||!confirm('Supprimer cette cotisation ?'))return;
+  if(!canManageFinance()||!confirm('Supprimer cette cotisation ?'))return;
   const r=await sb.from('contributions').delete().eq('id',id);
   if(r.error){msg('contributionMessage','Erreur : '+r.error.message);return}
   msg('contributionMessage','Cotisation supprimée.',true);
@@ -858,6 +861,11 @@ document.addEventListener('click', function(e) {
 
   e.preventDefault();
 
+  if(link.dataset.adminTarget){
+    if(!isAdmin&&!isFinance&&!isContentManager){alert("Cette section est réservée à l'administration.");return;}
+    showAdminSection(id);
+  }
+
   if (id === 'membershipRequests') {
     if (!isAdmin) {
       alert("Cette section est réservée à l'administrateur.");
@@ -872,7 +880,7 @@ document.addEventListener('click', function(e) {
 
 
 async function loadFinanceDashboard(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
 
   const r=await sb.from('contributions')
     .select('id,member_id,amount,payment_month,payment_method,category,status,reference,note,paid_at,members(member_number,first_name,last_name)')
@@ -1111,6 +1119,7 @@ async function loadMembers(){
   $('totalMemberCount').textContent=String(rows.length);
   $('memberCount').textContent=String(rows.filter(x=>x.status==='active').length);
   box.innerHTML=rows.length?rows.map(x=>'<tr><td><strong>'+esc(x.member_number)+'</strong></td><td><div class="member-mini"><img src="'+esc(x.photo_url||'logo.jpeg')+'" alt=""><span>'+esc(x.first_name)+' '+esc(x.last_name)+'</span></div></td><td>'+esc(commissionNames[x.commission_id]||'Non affecté')+'</td><td>'+esc(x.phone||'—')+'</td><td>'+esc(x.membership_date||'—')+'</td><td><span class="status '+(x.status==='active'?'active':'inactive')+'">'+(x.status==='active'?'Actif':'Inactif')+'</span></td><td><button class="table-btn" data-action="edit-member" data-id="'+esc(x.id)+'">Modifier</button> <button class="table-btn" data-action="show-member-card" data-id="'+esc(x.id)+'">Voir carte</button> <button class="table-btn" data-action="toggle-member-status" data-status="'+esc(x.status||'active')+'" data-id="'+esc(x.id)+'">'+(x.status==='active'?'Désactiver':'Réactiver')+'</button> <button class="table-btn danger-btn" data-action="delete-member" data-id="'+esc(x.id)+'">Supprimer</button></td></tr>').join(''):'<tr><td colspan="7">Aucun membre enregistré dans la base.</td></tr>';
+  filterMemberDirectory();
   msg('memberMessage',rows.length+' membre(s) chargé(s).'+(cr.error?' Les commissions n’ont pas pu être récupérées : '+cr.error.message:''),!cr.error);
  }catch(err){
   box.innerHTML='<tr><td colspan="7">Erreur inattendue : '+esc(err?.message||String(err))+'</td></tr>';
@@ -1168,11 +1177,28 @@ async function showMyMemberCard(){
  showMemberCard({...member,commissions:commission});
 }
 function formatMemberCardDate(value){if(!value)return '—';const s=String(value).slice(0,10);const m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?`${m[1]} | ${m[2]} | ${m[3]}`:s;}
+function createMemberCardQrDataUrl(member){
+ if(!member?.member_number||typeof QRCode==='undefined')return '';
+ const accessUrl=location.origin+location.pathname+'?member='+encodeURIComponent(member.member_number);
+ const holder=document.createElement('div');
+ const qr=new QRCode(holder,{text:accessUrl,width:512,height:512,colorDark:'#075c2d',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+ const canvas=holder.querySelector('canvas');
+ if(!canvas)return holder.querySelector('img')?.src||'';
+ const modules=qr?._oQRCode?.getModuleCount?.()||41;
+ const quiet=Math.ceil(canvas.width*4/modules);
+ const padded=document.createElement('canvas');
+ padded.width=canvas.width+quiet*2;padded.height=canvas.height+quiet*2;
+ const context=padded.getContext('2d');
+ if(!context)return canvas.toDataURL('image/png');
+ context.fillStyle='#ffffff';context.fillRect(0,0,padded.width,padded.height);
+ context.imageSmoothingEnabled=false;context.drawImage(canvas,quiet,quiet);
+ return padded.toDataURL('image/png');
+}
 function showMemberCard(m){
  currentCardMember={...m};
  const commission=m.commissions?.name||'Aucune commission';
  const role=m.commissions?.responsible_member_id===m.id?'Président':(m.commissions?.successor_member_id===m.id?'Vice-président':(m.commission_id?'Membre de la commission':'—'));
- show('memberCard');$('cardIntro').textContent='Carte de '+m.first_name+' '+m.last_name;$('cardName').textContent=(m.first_name+' '+m.last_name).trim();$('cardNumber').textContent=m.member_number;$('cardPhone').textContent=m.phone||'Non renseigné';$('cardCommission').textContent=commission;$('cardCommissionRole').textContent=role;$('cardCommissionDescription').textContent=m.commissions?.description||'—';$('cardDate').textContent=formatMemberCardDate(m.membership_date);$('cardStatus').textContent=m.status==='active'?'Actif':'Inactif';$('cardPhoto').src=m.photo_url||'';$('cardPhoto').style.display=m.photo_url?'block':'none';$('qrcode').innerHTML='';const url=location.origin+location.pathname+'?member='+encodeURIComponent(m.member_number);new QRCode($('qrcode'),{text:url,width:104,height:104,colorDark:'#075c2d',colorLight:'#ffffff'});document.getElementById('memberCard').scrollIntoView({behavior:'smooth'});
+ show('memberCard');$('cardIntro').textContent='Carte de '+m.first_name+' '+m.last_name;$('cardName').textContent=(m.first_name+' '+m.last_name).trim();$('cardNumber').textContent=m.member_number;$('cardPhone').textContent=m.phone||'Non renseigné';$('cardCommission').textContent=commission;$('cardCommissionRole').textContent=role;$('cardCommissionDescription').textContent=m.commissions?.description||'—';$('cardDate').textContent=formatMemberCardDate(m.membership_date);$('cardStatus').textContent=m.status==='active'?'Actif':'Inactif';$('cardPhoto').src=m.photo_url||'';$('cardPhoto').style.display=m.photo_url?'block':'none';$('qrcode').innerHTML='';const qrData=createMemberCardQrDataUrl(m);if(qrData){const qrImage=document.createElement('img');qrImage.src=qrData;qrImage.alt='QR code de vérification du membre '+m.member_number;qrImage.style.cssText='display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated';$('qrcode').appendChild(qrImage);}else{$('qrcode').textContent='QR indisponible';}document.getElementById('memberCard').scrollIntoView({behavior:'smooth'});
 }
 async function handlePublicMember(){
   const n=new URLSearchParams(location.search).get('member');
@@ -1227,17 +1253,14 @@ function memberCardPrintMarkup(m){
  const values=[m.member_number,m.phone||'Non renseigné',commission,role,m.commissions?.description||'—',formatMemberCardDate(m.membership_date),m.status==='active'?'ACTIF':'INACTIF'];
  card.querySelectorAll('.card-info p span').forEach((node,i)=>{if(values[i]!==undefined)node.textContent=values[i];});
  const qr=card.querySelector('.qrcode');
- qr.innerHTML='';
- new QRCode(qr,{text:location.origin+location.pathname+'?member='+encodeURIComponent(m.member_number),width:104,height:104,colorDark:'#075c2d',colorLight:'#ffffff'});
- const qrCanvas=qr.querySelector('canvas');
- const qrGeneratedImage=qr.querySelector('img');
- const qrSource=qrCanvas?qrCanvas.toDataURL('image/png'):(qrGeneratedImage?.src||'');
+ const qrSource=createMemberCardQrDataUrl(m);
  if(qrSource){
   const qrImage=document.createElement('img');
   qrImage.src=qrSource;
   qrImage.alt='QR code du membre '+(m.member_number||'');
-  qrImage.width=104;
-  qrImage.height=104;
+  qrImage.width=512;
+  qrImage.height=512;
+  qrImage.style.cssText='display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated';
   qr.innerHTML='';
   qr.appendChild(qrImage);
  }else{
@@ -1380,7 +1403,7 @@ function currentYM(){
 }
 
 async function loadUnpaidTracker(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
   const month=$("unpaidMonth")?.value||currentYM();
   if($("unpaidMonth") && !$("unpaidMonth").value) $("unpaidMonth").value=month;
 
@@ -1425,7 +1448,7 @@ function prefillContribution(member,month){
 
 
 async function initPaymentTransactions(){
-  if(!sb||!isAdmin)return;
+  if(!sb||!canManageFinance())return;
   const d=new Date();
   if($("paymentMonth")) $("paymentMonth").value=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 
@@ -1440,6 +1463,7 @@ async function initPaymentTransactions(){
 
 async function savePaymentTransaction(e){
   e.preventDefault();
+  if(!canManageFinance())return;
   const member_id=$("paymentMember").value;
   const amount=Number($("paymentAmount").value);
   const payment_method=$("paymentMethod").value;
@@ -1464,8 +1488,9 @@ async function savePaymentTransaction(e){
 }
 
 async function loadPaymentTransactions(){
+  if(!sb||!canManageFinance())return;
   const r=await sb.from("payment_transactions")
-    .select("id,member_id,amount,payment_method,category,reference,payment_month,status,note,created_at,confirmed_at,members(member_number,first_name,last_name)")
+    .select("id,member_id,amount,payment_date,payment_method,category,reference,payment_month,status,note,created_at,confirmed_at,members(member_number,first_name,last_name)")
     .order("created_at",{ascending:false});
   if(r.error){alert(r.error.message);return;}
   const rows=r.data||[];
@@ -1490,6 +1515,7 @@ async function loadPaymentTransactions(){
       <td>${status}</td>
       <td>${esc(x.confirmed_at?new Date(x.confirmed_at).toLocaleDateString("fr-FR"):new Date(x.created_at).toLocaleDateString("fr-FR"))}</td>
       <td>
+        <button class="table-btn" data-action="edit-payment" data-id="${esc(x.id)}">✏️ Modifier</button>
         ${x.status==="pending"?`<button class="table-btn" data-action="confirm-payment" data-id="${esc(x.id)}">✅ Confirmer</button>
         <button class="table-btn danger-btn" data-action="cancel-payment" data-id="${esc(x.id)}">❌ Annuler</button>`:""}
       </td>
@@ -1502,7 +1528,7 @@ async function loadPaymentTransactions(){
 
 
 async function confirmPaymentTransaction(x) {
-  if (!sb || !isAdmin) {
+  if (!sb || !canManageFinance()) {
     alert("Action réservée à l'administrateur.");
     return;
   }
@@ -1554,7 +1580,7 @@ async function confirmPaymentTransaction(x) {
 
 
 async function cancelPaymentTransaction(id){
-  if(!sb||!isAdmin||!confirm("Annuler cette transaction en attente ?"))return;
+  if(!sb||!canManageFinance()||!confirm("Annuler cette transaction en attente ?"))return;
   const r=await sb.from("payment_transactions").update({status:"cancelled"}).eq("id",id).eq("status","pending").select("id").maybeSingle();
   if(r.error){alert(r.error.message);return;}
   if(!r.data){alert("Cette transaction n'est plus en attente. Actualise la liste.");}
@@ -1716,6 +1742,150 @@ async function loadMembershipRequests() {
       `).join('')
     : '<tr><td colspan="6">Aucune demande pour le moment.</td></tr>';
 }
+function formatPortalDate(value,withTime=true){
+  if(!value)return '—';
+  const d=new Date(value);
+  if(Number.isNaN(d.getTime()))return '—';
+  return d.toLocaleString('fr-FR',withTime?{dateStyle:'medium',timeStyle:'short'}:{dateStyle:'medium'});
+}
+function adminStatusToggle(label,published){
+  return '<span class="status-pill '+(published?'paid-pill':'unpaid-pill')+'">'+(published?'Publié':'Brouillon')+'</span>';
+}
+async function loadPublicEvents(){
+  const box=$('publicEventsGrid');if(!box||!sb)return;
+  const r=await sb.from('dahira_events').select('id,title,description,starts_at,ends_at,location').eq('is_published',true).gte('starts_at',new Date(Date.now()-86400000).toISOString()).order('starts_at').limit(30);
+  if(r.error){box.innerHTML='<div class="loading">Agenda temporairement indisponible.</div>';console.warn(r.error.message);return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>'<article class="card event-card"><span class="tag">AGENDA DU DAHIRA</span><h3>'+esc(x.title)+'</h3><p class="event-date">'+esc(formatPortalDate(x.starts_at))+(x.ends_at?' – '+esc(formatPortalDate(x.ends_at)):'')+'</p>'+(x.location?'<p><b>Lieu :</b> '+esc(x.location)+'</p>':'')+'<p>'+esc(x.description||'')+'</p></article>').join(''):'<div class="loading">Aucune activité publiée pour le moment.</div>';
+}
+function getGalleryMediaKind(fileOrUrl){
+  const value=typeof fileOrUrl==='string'?fileOrUrl:(fileOrUrl?.type||fileOrUrl?.name||'');
+  if(/^video\//i.test(value)||/\.(mp4|webm|mov|m4v)(?:[?#]|$)/i.test(value))return 'video';
+  if(/^image\//i.test(value)||/\.(jpe?g|png|webp)(?:[?#]|$)/i.test(value))return 'image';
+  return '';
+}
+async function loadPublicGallery(){
+  const box=$('publicGalleryGrid');if(!box||!sb)return;
+  const r=await sb.from('dahira_gallery').select('id,title,description,image_url,event_date').eq('is_published',true).order('event_date',{ascending:false}).order('created_at',{ascending:false}).limit(60);
+  if(r.error){box.innerHTML='<div class="loading">Galerie temporairement indisponible.</div>';console.warn(r.error.message);return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>{const media=getGalleryMediaKind(x.image_url)==='video'?'<video src="'+esc(x.image_url)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'" loading="lazy">';return '<article class="card gallery-card">'+media+'<div><h3>'+esc(x.title)+'</h3>'+(x.event_date?'<small>'+esc(formatPortalDate(x.event_date,false))+'</small>':'')+'<p>'+esc(x.description||'')+'</p></div></article>';}).join(''):'<div class="loading">Aucune photo ou vidéo publiée pour le moment.</div>';
+}
+async function loadMemberNotifications(){
+  const box=$('memberNotificationsList');if(!box||!currentMemberRecord||!sb)return;
+  const r=await sb.from('dahira_notifications').select('id,title,message,notification_type,created_at,expires_at').eq('is_published',true).order('created_at',{ascending:false}).limit(50);
+  if(r.error){box.innerHTML='<p class="loading">Chargement des notifications impossible.</p>';console.warn(r.error.message);return;}
+  const rows=(r.data||[]).filter(x=>!x.expires_at||new Date(x.expires_at)>new Date());
+  const count=$('memberNotificationCount');if(count)count.textContent=rows.length+' message(s)';
+  box.innerHTML=rows.length?rows.map(x=>'<article class="notification-item notification-'+esc(x.notification_type)+'"><div><span class="tag">'+esc(({information:'Information',rappel:'Rappel',convocation:'Convocation',important:'Important'})[x.notification_type]||'Information')+'</span><h4>'+esc(x.title)+'</h4><small>'+esc(formatPortalDate(x.created_at))+'</small></div><p>'+esc(x.message)+'</p></article>').join(''):'<p class="loading">Aucune notification pour le moment.</p>';
+}
+async function loadAdminEvents(){
+  if(!sb||!isAdmin)return;const box=$('adminEventRows');if(!box)return;
+  const r=await sb.from('dahira_events').select('*').order('starts_at',{ascending:false});
+  if(r.error){box.innerHTML='<p class="loading">Erreur : '+esc(r.error.message)+'</p>';return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>'<article class="admin-module-row"><div><h3>'+esc(x.title)+'</h3><p>'+esc(formatPortalDate(x.starts_at))+' · '+esc(x.location||'Lieu à préciser')+'</p><p>'+esc(x.description||'')+'</p>'+adminStatusToggle('',x.is_published)+'</div><div class="admin-module-actions"><button type="button" class="table-btn" data-action="toggle-event" data-id="'+esc(x.id)+'" data-published="'+String(x.is_published)+'">'+(x.is_published?'Masquer':'Publier')+'</button><button type="button" class="table-btn danger-btn" data-action="delete-event" data-id="'+esc(x.id)+'">Supprimer</button></div></article>').join(''):'<p class="loading">Aucune activité enregistrée.</p>';
+}
+async function loadAdminGallery(){
+  if(!sb||!canManageContent())return;const box=$('adminGalleryRows');if(!box)return;
+  const r=await sb.from('dahira_gallery').select('*').order('created_at',{ascending:false});
+  if(r.error){box.innerHTML='<p class="loading">Erreur : '+esc(r.error.message)+'</p>';return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>{const media=getGalleryMediaKind(x.image_url)==='video'?'<video src="'+esc(x.image_url)+'" controls playsinline preload="metadata"></video>':'<img src="'+esc(x.image_url)+'" alt="'+esc(x.title)+'">';return '<article class="admin-module-row gallery-admin-row">'+media+'<div><h3>'+esc(x.title)+'</h3><p>'+esc(x.description||'')+'</p>'+adminStatusToggle('',x.is_published)+'</div><div class="admin-module-actions"><button type="button" class="table-btn" data-action="toggle-gallery" data-id="'+esc(x.id)+'" data-published="'+String(x.is_published)+'">'+(x.is_published?'Masquer':'Publier')+'</button><button type="button" class="table-btn danger-btn" data-action="delete-gallery" data-id="'+esc(x.id)+'">Supprimer</button></div></article>';}).join(''):'<p class="loading">Aucun média enregistré.</p>';
+}
+async function loadAdminNotifications(){
+  if(!sb||!isAdmin)return;const box=$('adminNotificationRows');if(!box)return;
+  const r=await sb.from('dahira_notifications').select('id,title,message,notification_type,target_member_id,is_published,created_at').order('created_at',{ascending:false});
+  if(r.error){box.innerHTML='<p class="loading">Erreur : '+esc(r.error.message)+'</p>';return;}
+  const rows=r.data||[];
+  box.innerHTML=rows.length?rows.map(x=>'<article class="admin-module-row"><div><h3>'+esc(x.title)+'</h3><p>'+esc(x.message)+'</p><small>'+esc(x.target_member_id?'Notification ciblée':'Tous les membres')+' · '+esc(formatPortalDate(x.created_at))+'</small>'+adminStatusToggle('',x.is_published)+'</div><div class="admin-module-actions"><button type="button" class="table-btn danger-btn" data-action="delete-notification" data-id="'+esc(x.id)+'">Supprimer</button></div></article>').join(''):'<p class="loading">Aucune notification envoyée.</p>';
+}
+async function createAdminEvent(e){
+  e.preventDefault();if(!sb||!isAdmin)return;
+  const title=$('eventTitle').value.trim(),starts=$('eventStartsAt').value,ends=$('eventEndsAt').value;
+  if(!title||!starts){msg('eventMessage','Le titre et la date de début sont obligatoires.');return;}
+  const startDate=new Date(starts),endDate=ends?new Date(ends):null;
+  if(Number.isNaN(startDate.getTime())||(endDate&&endDate<startDate)){msg('eventMessage','Vérifie les dates de cette activité.');return;}
+  const r=await sb.from('dahira_events').insert({title,description:$('eventDescription').value.trim(),starts_at:startDate.toISOString(),ends_at:endDate?endDate.toISOString():null,location:$('eventLocation').value.trim()||null,is_published:$('eventPublished').checked,created_by:currentUser.id});
+  if(r.error){msg('eventMessage','Enregistrement impossible : '+r.error.message);return;}
+  $('adminEventForm').reset();$('eventPublished').checked=true;msg('eventMessage','Activité enregistrée.',true);await loadAdminEvents();await loadPublicEvents();
+}
+async function createAdminGalleryItem(e){
+  e.preventDefault();if(!sb||!canManageContent()||!currentUser)return;
+  const files=Array.from($('galleryImageFile')?.files||[]);
+  const imageUrl=$('galleryImageUrl').value.trim();
+  if(!files.length&&!imageUrl){msg('galleryMessage','Choisis au moins une photo ou une vidéo depuis ton appareil, ou ajoute un lien direct.');return;}
+  if(imageUrl&&!/^https?:\/\//i.test(imageUrl)){msg('galleryMessage','Le lien doit commencer par https:// ou http://.');return;}
+  for(const file of files){
+    const kind=getGalleryMediaKind(file);
+    if(!kind||file.size>(kind==='video'?50:8)*1024*1024){msg('galleryMessage','Format ou taille invalide : photos 8 Mo maximum, vidéos 50 Mo maximum.');return;}
+  }
+  const submit=$('gallerySubmitBtn');if(submit){submit.disabled=true;submit.textContent='Enregistrement…';}
+  const uploadedPaths=[];let saved=0;
+  try{
+    const items=files.length?files:[null];
+    for(const file of items){
+      let finalUrl=imageUrl;
+      if(file){
+        const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]/g,'-').slice(-70);
+        const path='gallery/'+currentUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2,9)+'-'+(safeName||'media');
+        const upload=await sb.storage.from('dahira-gallery').upload(path,file,{upsert:false,contentType:file.type||undefined,cacheControl:'3600'});
+        if(upload.error)throw upload.error;
+        uploadedPaths.push(path);
+        finalUrl=sb.storage.from('dahira-gallery').getPublicUrl(path).data.publicUrl;
+      }
+      const r=await sb.from('dahira_gallery').insert({title:$('galleryTitle').value.trim(),description:$('galleryDescription').value.trim(),image_url:finalUrl,event_date:$('galleryEventDate').value||null,is_published:$('galleryPublished').checked,created_by:currentUser.id});
+      if(r.error)throw r.error;
+      saved++;
+    }
+    $('adminGalleryForm').reset();$('galleryPublished').checked=true;
+    galleryPreviewUrls.forEach(url=>URL.revokeObjectURL(url));galleryPreviewUrls=[];
+    const preview=$('galleryMediaPreview');if(preview){preview.innerHTML='';preview.classList.add('hidden');}
+    msg('galleryMessage',saved+' média(s) enregistré(s) dans la galerie.',true);await loadAdminGallery();await loadPublicGallery();
+  }catch(err){
+    msg('galleryMessage',saved? saved+' média(s) enregistré(s), mais la suite a échoué : '+(err?.message||String(err)):'Ajout impossible : '+(err?.message||String(err)));
+    await loadAdminGallery();await loadPublicGallery();
+  }finally{
+    if(submit){submit.disabled=false;submit.textContent='Enregistrer les médias';}
+  }
+}
+async function createAdminNotification(e){
+  e.preventDefault();if(!sb||!isAdmin)return;
+  const title=$('notificationTitle').value.trim(),message=$('notificationMessage').value.trim();
+  if(!title||!message){msg('notificationMessageStatus','Le titre et le message sont obligatoires.');return;}
+  const target=$('notificationTarget').value||null,expiry=$('notificationExpires').value;
+  const r=await sb.from('dahira_notifications').insert({title,message,notification_type:$('notificationType').value,target_member_id:target,is_published:true,expires_at:expiry?new Date(expiry).toISOString():null,created_by:currentUser.id});
+  if(r.error){msg('notificationMessageStatus','Envoi impossible : '+r.error.message);return;}
+  $('adminNotificationForm').reset();msg('notificationMessageStatus','Notification envoyée.',true);await loadAdminNotifications();
+}
+async function initPortalAdminModules(){
+  if(!sb||(!isAdmin&&!isContentManager))return;
+  const select=$('notificationTarget');if(isAdmin&&select){
+    const r=await sb.from('members').select('id,member_number,first_name,last_name').eq('status','active').order('first_name');
+    if(!r.error)select.innerHTML='<option value="">Tous les membres actifs</option>'+(r.data||[]).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.member_number)+' — '+esc(m.first_name)+' '+esc(m.last_name)+'</option>').join('');
+  }
+  const tasks=[loadAdminGallery()];if(isAdmin)tasks.push(loadAdminEvents(),loadAdminNotifications());await Promise.all(tasks);
+}
+async function handlePortalAdminAction(button){
+  if(!sb||!canManageContent())return;const id=button.dataset.id,action=button.dataset.action;
+  if(!isAdmin&&!['toggle-gallery','delete-gallery'].includes(action))return;
+  if(action==='toggle-event'||action==='toggle-gallery'){
+    const table=action==='toggle-event'?'dahira_events':'dahira_gallery';
+    const r=await sb.from(table).update({is_published:button.dataset.published!=='true',updated_at:new Date().toISOString()}).eq('id',id);
+    if(r.error){alert('Modification impossible : '+r.error.message);return;}
+    if(table==='dahira_events'){await loadAdminEvents();await loadPublicEvents();}else{await loadAdminGallery();await loadPublicGallery();}
+  }else if(action==='delete-event'||action==='delete-gallery'||action==='delete-notification'){
+    if(!confirm('Supprimer définitivement cet élément ?'))return;
+    const table=action==='delete-event'?'dahira_events':action==='delete-gallery'?'dahira_gallery':'dahira_notifications';
+    const r=await sb.from(table).delete().eq('id',id).select('id').maybeSingle();
+    if(r.error||!r.data){alert('Suppression impossible : '+(r.error?.message||'aucune ligne supprimée'));return;}
+    if(table==='dahira_events'){await loadAdminEvents();await loadPublicEvents();}
+    if(table==='dahira_gallery'){await loadAdminGallery();await loadPublicGallery();}
+    if(table==='dahira_notifications')await loadAdminNotifications();
+  }
+}
+
+
 async function loadPublicCommissions(){
   const select=$('requestCommission');
   if(!select||!sb)return;
@@ -1941,9 +2111,11 @@ document.addEventListener('click', async function(e) {
   if (!button) return;
   const id = button.dataset.id;
   if (!id) return;
-  if (!isAdmin) {
-    alert("Action réservée à l'administrateur.");
-    return;
+  const financeActions=new Set(['print-receipt','delete-contribution','edit-contribution','edit-payment','confirm-payment','cancel-payment']);
+  const portalActions=new Set(['toggle-event','delete-event','toggle-gallery','delete-gallery','delete-notification']);
+  if(portalActions.has(button.dataset.action)){if(!isAdmin&&!(isContentManager&&['toggle-gallery','delete-gallery'].includes(button.dataset.action))){alert('Action réservée à la gestion des contenus.');return;}await handlePortalAdminAction(button);return;}
+  if(!isAdmin && !(isFinance && financeActions.has(button.dataset.action))){
+    alert("Action réservée à l'administration ou à la gestion financière.");return;
   }
   switch (button.dataset.action) {
     case 'edit-content': startEditContent(id); break;
@@ -1963,6 +2135,8 @@ document.addEventListener('click', async function(e) {
       break;
     }
     case 'delete-contribution': deleteContribution(id); break;
+    case 'edit-contribution': await editContributionRecord(id); break;
+    case 'edit-payment': await editPaymentRecord(id); break;
     case 'edit-member': editMember(id); break;
     case 'toggle-member-status': toggleMemberStatus(id,button.dataset.status==='active'?'inactive':'active'); break;
     case 'delete-member': deleteMemberPermanently(id); break;
