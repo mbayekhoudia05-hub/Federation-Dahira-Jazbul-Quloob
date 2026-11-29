@@ -1695,7 +1695,7 @@ async function assignCommission(id){
   const successor=document.querySelector('[data-commission-successor="'+CSS.escape(id)+'"]');
   if(!responsible||!successor)return;
   if(responsible.value&&successor.value&&responsible.value===successor.value){
-    msg('commissionMessage','Le Dieuwrigne et le adjoint Dieuwrigne doivent être deux membres différents.');
+    msg('commissionMessage','Le Dieuwrigne et son adjoint doivent être deux membres différents.');
     return;
   }
   const r=await sb.from('commissions').update({
