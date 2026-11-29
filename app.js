@@ -3,8 +3,8 @@ const $=id=>document.getElementById(id), show=id=>$(id).classList.remove('hidden
 function openAuth(){show('authModal')} function closeAuth(){hide('authModal')}
 
 function setAdminUI(){
-  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters'];
-  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','postersNav'];
+  const sections=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters','federationTools'];
+  const navs=['dashboardNav','adminNav','membersNav','commissionsNav','membershipRequestsNav','contributionsNav','paymentsNav','unpaidNav','financeNav','postersNav','federationToolsNav'];
   sections.forEach(hide);
   navs.forEach(hide);
   if(isAdmin){
@@ -15,7 +15,7 @@ function setAdminUI(){
 }
 function showAdminSection(id){
   if(!isAdmin)return;
-  const allowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters'];
+  const allowed=['adminDashboard','admin','members','commissions','membershipRequests','contributions','paymentTransactions','unpaidMembers','financeDashboard','posters','federationTools'];
   if(!allowed.includes(id))return;
   allowed.forEach(hide);
   show(id);
