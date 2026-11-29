@@ -807,6 +807,27 @@ async function addContribution(e){
  await Promise.all([loadContributions(),loadPaymentTransactions(),loadFinanceDashboard()]);
 }
 
+async function editContributionRecord(id){
+ const r=await sb.from('contributions').select('id,amount,payment_date,payment_month,category,payment_method,reference,note').eq('id',id).maybeSingle();
+ if(r.error||!r.data){alert('Cotisation introuvable.');return;}
+ const amount=prompt('Nouveau montant (FCFA) :',String(r.data.amount));if(amount===null)return;
+ const date=prompt('Nouvelle date (AAAA-MM-JJ) :',r.data.payment_date||r.data.payment_month||new Date().toISOString().slice(0,10));if(date===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number(amount)<=0){alert('Montant ou date invalide.');return;}
+ const result=await sb.rpc('update_payment_record',{p_record_type:'contribution',p_record_id:id,p_amount:Number(amount),p_payment_month:date.slice(0,7)+'-01',p_payment_date:date,p_payment_method:r.data.payment_method,p_category:r.data.category,p_reference:r.data.reference,p_note:r.data.note});
+ if(result.error){alert('Modification impossible : '+result.error.message);return;}
+ alert('Cotisation modifiée.');await Promise.all([loadContributions(),loadFinanceDashboard(),loadUnpaidTracker()]);
+}
+async function editPaymentRecord(id){
+ const r=await sb.from('payment_transactions').select('id,amount,payment_date,payment_month,category,payment_method,reference,note').eq('id',id).maybeSingle();
+ if(r.error||!r.data){alert('Transaction introuvable.');return;}
+ const amount=prompt('Nouveau montant (FCFA) :',String(r.data.amount));if(amount===null)return;
+ const date=prompt('Nouvelle date (AAAA-MM-JJ) :',r.data.payment_date||r.data.payment_month||new Date().toISOString().slice(0,10));if(date===null)return;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number(amount)<=0){alert('Montant ou date invalide.');return;}
+ const result=await sb.rpc('update_payment_record',{p_record_type:'transaction',p_record_id:id,p_amount:Number(amount),p_payment_month:date.slice(0,7)+'-01',p_payment_date:date,p_payment_method:r.data.payment_method,p_category:r.data.category,p_reference:r.data.reference,p_note:r.data.note});
+ if(result.error){alert('Modification impossible : '+result.error.message);return;}
+ alert('Transaction modifiée.');await Promise.all([loadContributions(),loadPaymentTransactions(),loadFinanceDashboard(),loadUnpaidTracker()]);
+}
+
 async function deleteContribution(id){
   if(!isAdmin||!confirm('Supprimer cette cotisation ?'))return;
   const r=await sb.from('contributions').delete().eq('id',id);
@@ -1410,6 +1431,7 @@ async function initPaymentTransactions(){
 
 async function savePaymentTransaction(e){
   e.preventDefault();
+  if(!canManageFinance())return;
   const member_id=$("paymentMember").value;
   const amount=Number($("paymentAmount").value);
   const payment_method=$("paymentMethod").value;
@@ -1434,8 +1456,9 @@ async function savePaymentTransaction(e){
 }
 
 async function loadPaymentTransactions(){
+  if(!sb||!canManageFinance())return;
   const r=await sb.from("payment_transactions")
-    .select("id,member_id,amount,payment_method,category,reference,payment_month,status,note,created_at,confirmed_at,members(member_number,first_name,last_name)")
+    .select("id,member_id,amount,payment_date,payment_method,category,reference,payment_month,status,note,created_at,confirmed_at,members(member_number,first_name,last_name)")
     .order("created_at",{ascending:false});
   if(r.error){alert(r.error.message);return;}
   const rows=r.data||[];
@@ -1460,6 +1483,7 @@ async function loadPaymentTransactions(){
       <td>${status}</td>
       <td>${esc(x.confirmed_at?new Date(x.confirmed_at).toLocaleDateString("fr-FR"):new Date(x.created_at).toLocaleDateString("fr-FR"))}</td>
       <td>
+        <button class="table-btn" data-action="edit-payment" data-id="${esc(x.id)}">✏️ Modifier</button>
         ${x.status==="pending"?`<button class="table-btn" data-action="confirm-payment" data-id="${esc(x.id)}">✅ Confirmer</button>
         <button class="table-btn danger-btn" data-action="cancel-payment" data-id="${esc(x.id)}">❌ Annuler</button>`:""}
       </td>
@@ -1472,7 +1496,7 @@ async function loadPaymentTransactions(){
 
 
 async function confirmPaymentTransaction(x) {
-  if (!sb || !isAdmin) {
+  if (!sb || !canManageFinance()) {
     alert("Action réservée à l'administrateur.");
     return;
   }
@@ -1524,7 +1548,7 @@ async function confirmPaymentTransaction(x) {
 
 
 async function cancelPaymentTransaction(id){
-  if(!sb||!isAdmin||!confirm("Annuler cette transaction en attente ?"))return;
+  if(!sb||!canManageFinance()||!confirm("Annuler cette transaction en attente ?"))return;
   const r=await sb.from("payment_transactions").update({status:"cancelled"}).eq("id",id).eq("status","pending").select("id").maybeSingle();
   if(r.error){alert(r.error.message);return;}
   if(!r.data){alert("Cette transaction n'est plus en attente. Actualise la liste.");}
@@ -1933,6 +1957,8 @@ document.addEventListener('click', async function(e) {
       break;
     }
     case 'delete-contribution': deleteContribution(id); break;
+    case 'edit-contribution': await editContributionRecord(id); break;
+    case 'edit-payment': await editPaymentRecord(id); break;
     case 'edit-member': editMember(id); break;
     case 'toggle-member-status': toggleMemberStatus(id,button.dataset.status==='active'?'inactive':'active'); break;
     case 'delete-member': deleteMemberPermanently(id); break;
