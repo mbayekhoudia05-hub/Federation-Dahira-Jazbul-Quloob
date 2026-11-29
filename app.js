@@ -97,22 +97,45 @@ function contributionCategoryLabel(v){
   return ({mensualite:'Mensualité',tombe_dahira:'Tombe Dahira',chasse:'Chasse',divers:'Divers'})[v]||'Mensualité';
 }
 
+const AUTH_REDIRECT_URL='https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/';
+
+function authErrorMessage(error){
+  const raw=error?.message||'Une erreur est survenue.';
+  if(/rate limit|too many requests|over_email_send_rate_limit|429/i.test(raw)) return "Limite d’envoi atteinte. Aucun nouvel e-mail n’a été envoyé. Attends la réinitialisation de la limite ou contacte l’administrateur.";
+  if(/already registered|already been registered|user already exists/i.test(raw)) return "Cette adresse possède déjà un compte. Passe en mode connexion puis utilise « Renvoyer le message de confirmation » si le compte n’est pas encore confirmé.";
+  return raw;
+}
+
+async function resendConfirmation(){
+  const email=$('email').value.trim();
+  if(!email){msg('authMessage','Saisis d’abord l’adresse e-mail du compte.');$('email').focus();return;}
+  const btn=$('resendConfirmationBtn');
+  if(btn)btn.disabled=true;
+  try{
+    const r=await sb.auth.resend({type:'signup',email,options:{emailRedirectTo:AUTH_REDIRECT_URL}});
+    if(r.error) msg('authMessage',authErrorMessage(r.error));
+    else msg('authMessage','Demande de renvoi acceptée. Vérifie la boîte de réception, les courriers indésirables et l’onglet Promotions.',true);
+  }catch(error){msg('authMessage',authErrorMessage(error));}
+  finally{if(btn)btn.disabled=false;}
+}
+
 async function auth(e){
   e.preventDefault();
-  const email=$('email').value;
+  const email=$('email').value.trim();
   const password=$('password').value;
 
   const r=signupMode
-    ? await sb.auth.signUp({email,password,options:{emailRedirectTo:'https://mbayekhoudia05-hub.github.io/Federation-Dahira-Jazbul-Quloob/'}})
+    ? await sb.auth.signUp({email,password,options:{emailRedirectTo:AUTH_REDIRECT_URL}})
     : await sb.auth.signInWithPassword({email,password});
 
   if(r.error){
-    msg('authMessage',r.error.message);
+    msg('authMessage',authErrorMessage(r.error));
     return;
   }
 
   if(signupMode){
-    msg('authMessage','Compte créé. Vérifie ta boîte e-mail et confirme ton adresse. Utilise exactement la même adresse que dans ta demande d’adhésion. Après validation par le Dahira, reconnecte-toi pour accéder à ton espace membre.',true);
+    show('resendConfirmationBtn');
+    msg('authMessage','Demande de création traitée. Si cette adresse avait déjà un compte, aucun nouvel e-mail n’est envoyé automatiquement : utilise le bouton « Renvoyer le message de confirmation ». Vérifie aussi les courriers indésirables.',true);
   }else{
     msg('authMessage','Connexion réussie.',true);
     setTimeout(closeAuth,500);
@@ -384,7 +407,8 @@ function initPosterGenerator(){
 async function init(){
  const c=window.DJQ_CONFIG;
  $('loginBtn').onclick=openAuth;$('logoutBtn').onclick=async()=>{await sb.auth.signOut();location.reload()};
- $('switchAuth').onclick=()=>{signupMode=!signupMode;$('authTitle').textContent=signupMode?'Créer un compte gratuit':'Connexion';$('authSubmit').textContent=signupMode?'Créer mon compte':'Se connecter';$('switchAuth').textContent=signupMode?'J’ai déjà un compte':'Créer un compte gratuit'};
+ $('switchAuth').onclick=()=>{signupMode=!signupMode;$('authTitle').textContent=signupMode?'Créer un compte gratuit':'Connexion';$('authSubmit').textContent=signupMode?'Créer mon compte':'Se connecter';$('switchAuth').textContent=signupMode?'J’ai déjà un compte':'Créer un compte gratuit';if(signupMode)show('resendConfirmationBtn');else hide('resendConfirmationBtn')};
+ $('resendConfirmationBtn').onclick=resendConfirmation;
  $('closeMemberFinance').onclick=()=>hide('memberFinanceModal');
  initPosterGenerator();
  $('printCardBtn').onclick=()=>void printSelectedMemberCard();
